@@ -1,0 +1,83 @@
+{
+ "ARS": {
+  "name": "Argentina",
+  "p": 4.1,
+  "x": 407.1,
+  "y": 445,
+  "xPct": 33.9,
+  "yPct": 83.2
+ },
+ "BRL": {
+  "name": "Brazil",
+  "p": -0.4,
+  "x": 428.6,
+  "y": 344.2,
+  "xPct": 35.7,
+  "yPct": 64.3
+ },
+ "VES": {
+  "name": "Venezuela",
+  "p": 6.8,
+  "x": 384.8,
+  "y": 266.8,
+  "xPct": 32.1,
+  "yPct": 49.9
+ },
+ "NGN": {
+  "name": "Nigeria",
+  "p": 2.7,
+  "x": 625.9,
+  "y": 256.4,
+  "xPct": 52.2,
+  "yPct": 47.9
+ },
+ "KRW": {
+  "name": "South Korea",
+  "p": 1.2,
+  "x": 978,
+  "y": 143.8,
+  "xPct": 81.5,
+  "yPct": 26.9
+ },
+ "PKR": {
+  "name": "Pakistan",
+  "p": 2.2,
+  "x": 811.7,
+  "y": 170.1,
+  "xPct": 67.6,
+  "yPct": 31.8
+ },
+ "TRY": {
+  "name": "Turkey",
+  "p": 1.9,
+  "x": 702.3,
+  "y": 133.6,
+  "xPct": 58.5,
+  "yPct": 25
+ },
+ "JPY": {
+  "name": "Japan",
+  "p": -0.3,
+  "x": 1004.7,
+  "y": 139.8,
+  "xPct": 83.7,
+  "yPct": 26.1
+ },
+ "EGP": {
+  "name": "Egypt",
+  "p": 3.3,
+  "x": 692.6,
+  "y": 184.1,
+  "xPct": 57.7,
+  "yPct": 34.4
+ },
+ "__rift": {
+  "thresholdPct": 80.7,
+  "lastY": 33.9
+ },
+ "__map": {
+  "width": 1200,
+  "height": 535,
+  "top": -12
+ }
+}
