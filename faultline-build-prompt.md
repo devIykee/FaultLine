@@ -124,7 +124,7 @@ Reference only (private to you, Claude Code can't open them): the research doc h
 
 ## B0. How to work on this build
 
-**Read first.** Read all of Part B, then `design/README.md`. Before writing any code, look at the five desktop screenshots in `design/screens/`, in journey order: `home-1440.png`, `burst-1440.png`, `market-1440.png`, `rift-1440.png`, `venue-1440.png`. Then look at their `-390.png` phone versions.
+**Read first.** Read all of Part B, then `design/README.md` and `design/direction-b/DIRECTION.md`. The look comes from direction B (`design/direction-b/home.html` and `home-1440.png`): soft sage canvas, frosted cards, light oversized numerals, pill buttons, Satoshi. The older mockups in `design/mockups/` and `design/screens/` still define layout, content, copy and the journey, but not the look. Before writing any code, look at the five desktop screenshots in `design/screens/`, in journey order: `home-1440.png`, `burst-1440.png`, `market-1440.png`, `rift-1440.png`, `venue-1440.png`. Then look at their `-390.png` phone versions.
 
 **Verify before you code.** For each external API, confirm its paths, parameters and response fields with the CoinGecko docs MCP, the installed skills (`coingecko`, `solana-dev`, `integrating-jupiter`) or one live call, before writing code against it. Record what you confirmed, and anything that differs from this brief, in `docs/API-NOTES.md`. Where this brief and the live API disagree, the live API wins. Note the difference.
 
@@ -164,7 +164,7 @@ These decisions replace assumptions in earlier planning. Keep them unless a live
    - Send version-0 transactions (Jupiter's default). Wallets and Blink clients have supported version 0 for years.
    - Version-1 transactions need `@solana/kit` 8 or later and wallets that accept them. Faultline doesn't need their larger size.
 5. **Receipts.** On-chain receipts use the SPL Memo program through `@solana-program/memo`. The program address is `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`.
-6. **Font.** `@fontsource-variable/archivo/wdth.css` ships Archivo with both the width axis (62–125%) and the weight axis (100–900). Use it instead of guessing at `next/font` axis options.
+6. **Font.** Satoshi from Fontshare, self-hosted. Its ITF Free Font License allows self-hosting on our own site but forbids redistributing the files through a repository, so `pnpm fonts:fetch` downloads them into a gitignored folder before every build and the files are never committed. Fallback is system-ui.
 7. **Next.js.**
    - Use Next.js 16 (16.5 shipped 2 Dec 2026).
    - A security release is scheduled for 15 Dec. See A7.
@@ -314,7 +314,7 @@ faultline/
 | Web | Server Components read the database through `packages/db`. Client components handle live updates, the wallet and interactions. No UI kit: build the handful of components by hand to match the mockups. Charts are hand-drawn SVG. |
 | Solana | `@solana/kit` (latest, 8.x), `@solana/kit-plugin-rpc`, `@solana/kit-plugin-wallet`, `@solana/react`, `@solana-program/memo`, `@solana-program/token`, `@solana-program/system`. Install `react@latest` and `react-dom@latest`, because the wallet plugin needs a newer React than create-next-app may pin. |
 | Map, build time only | `d3-geo`, `topojson-client`, `world-atlas` |
-| Fonts | `@fontsource-variable/archivo` (import `wdth.css`; family `'Archivo Variable'`) |
+| Fonts | Satoshi (Fontshare), fetched by `pnpm fonts:fetch` into `apps/web/public/fonts/` (gitignored), loaded with `@font-face` |
 | Quality | Vitest, Playwright, Biome (lint and format) |
 
 Set up the Solana client and wallet hooks the way https://solana.com/docs/frontend/nextjs-solana shows:
@@ -773,49 +773,49 @@ The client keeps one EventSource connection (it reconnects on its own) and updat
 
 ## B12. Interface
 
-Match `design/screens/*-1440.png` closely, and `*-390.png` on phones. The mockups' inline styles are the source of truth for spacing, sizes and colors. Rebuild them as components with Tailwind v4, with the tokens below in `@theme`. The mockups open offline in any browser (`design/mockups/*.html`). The market pages there show their default state; the canvas version has working tabs.
+Match the layout and content of `design/screens/*-1440.png` and `*-390.png`, in the look of direction B (`design/direction-b/`). Where the two disagree on looks, direction B wins. Rebuild them as components with Tailwind v4, with the tokens below in `@theme`.
 
 ### Tokens
 
 | Role | Value |
 |---|---|
-| Paper | #EEF2F3 |
-| Sheet | #F8FAFA |
-| Ink | #1B2A4A |
-| Ink 2 / Ink 3 | #33425C / #4A5870 |
-| Rule | #C6D1D5 |
-| Divider | #DCE4E7 |
-| Grid | #E1E8EB |
-| Nav background | #E0E7EA |
-| Premium red | #C8341F (tint #F4D6CC, callout background #F6E3DD, callout text #6E1F12) |
-| Discount blue | #1F6FA8 (tint #D3E3F1) |
-| Seismograph teal | #00745C (badge background #D6EEE7, badge text #00563F) |
-| Map land | #E1E6E3 |
-| Map borders | #A9B5B8 |
-| Graticule | #C9D6DB |
-| Radii | 8–14px. Cards 14px, buttons 10px, nav pills 9px. |
+| Canvas | #E7ECE9, with a soft radial highlight #F4F7F5 behind the top of the page |
+| Card | rgba(251,252,251,.82), 1px border rgba(255,255,255,.95), backdrop blur 14px |
+| Card shadow | 0 1px 2px rgba(22,32,27,.04), 0 10px 30px rgba(22,32,27,.06) |
+| Ink / Ink 2 / Ink 3 | #1A1F1D / #46504B / #7A847F |
+| Rule | #DFE5E1 |
+| Fill (inactive segments) | #EEF2EF |
+| Seismograph green | #3E6B57 (tint #DCE8E0, text on tint #2C5242) |
+| Premium coral | #D9603B, intensity steps #F1B9A4 / #E88E6E / #D9603B (tint #F7E1D8, text #A2421F) |
+| Discount blue | #3D72A6 (map fill #8DB0D3, tint #DCE6F1) |
+| Detail panel | linear-gradient(165deg, #7C9886, #4E6C5A), white text |
+| Map land / borders / graticule | #D9E1DC / #F6F8F7 / #D3DCD7 dotted |
+| Neutral bars | #C8D0CB |
+| Radii | Cards 22px, detail panel 26px, logo tile 12px, every button and chip a full pill |
 
-**Type:** 'Archivo Variable', with system-ui as the fallback.
+**Type:** Satoshi, with system-ui as the fallback. Big numbers are light, not heavy.
 
-| Element | Size | Weight | Width (font-stretch) |
-|---|---|---|---|
-| Brand | 22px | 800 | 125% |
-| Section titles | 21px | 750 | 112% |
-| Map labels | 12.5px | — | 87.5% |
-| Body | 15px, line height 1.45 | — | — |
-| Briefing line (home h1) | 26px, line height 1.25 | 700 | 106% |
-| Page titles (h1 on signal and market pages) | 44px, line height 1.1 | 800 | 118% |
-| Big values (M5.3, +4.1%, +182%, +$30.99) | 72px | 800 | 125% |
+| Element | Size | Weight |
+|---|---|---|
+| Brand | 19px | 600 |
+| Header vitals | 34px | 300 |
+| Briefing line (home h1) | 30px, line height 1.2 | 400, second clause in Ink 3 |
+| Page titles (h1 on signal and market pages) | 40px, line height 1.1 | 300 |
+| Card titles | 16px | 600 |
+| Body | 14px, line height 1.45 | 400 |
+| Big values on cards | 52px | 300 |
+| Big values on signal and market pages (M5.3, +4.1%, +182%, +$30.99) | 72px | 300 |
+| Labels and meta | 12px | 400–500 |
 
-Tabular numerals (`font-variant-numeric: tabular-nums`) for every number. Use a real minus sign (−) for negative values.
+Tabular numerals (`font-variant-numeric: tabular-nums`) for every number. Use a real minus sign (−) for negative values. Buttons stay at least 42px tall.
 
 ### Wayfinding on every screen
 
 - **Journey bar.** Under the header, five equal segments: 1 Discover ("Spot what's unusual"), 2 Investigate ("See what happened"), 3 Connect ("Find where it trades"), 4 Evaluate ("Judge the market"), 5 Act ("Trade, watch or set an alert").
-  - Each segment has a 3px top rule and a numbered circle.
-  - Done steps: ink rule, outlined circle, label linking back.
-  - Current steps: ink rule, filled circle, bold label linking to its section on the page.
-  - Later steps: #C6D1D5 rule, grey label, no link.
+  - Drawn as a frosted pill with the five steps joined by short hairlines; each step is a numbered circle and a label.
+  - Done steps: outlined circle, label linking back.
+  - Current steps: white chip, dark filled circle, bold label linking to its section on the page.
+  - Later steps: Ink 3 label, no link.
   - On a phone the bar becomes one line, "Steps 2 and 3 of 5: investigate, then see where it trades", over five thin segments.
   - The numbers are right here because the steps really are a sequence.
 - **Breadcrumb** under the journey bar on signal and market pages: "Signals / Goblin Chair / GOBCHAIR market", with every part except the last as a link.
@@ -887,10 +887,9 @@ The journey is three levels deep. Steps 2 and 3 share the signal page; steps 4 a
    - the Equal Earth projection fitted to the sheet width
    - Antarctica (id `010`) removed
    - the 20° graticule
-   - red thrust sawteeth every 12.5 units, pointing inward
-   - blue ball-and-bar ticks every 15 units
-2. Precompute, for every country that can appear (table below), both the thrust and the normal decoration in each intensity. Write `apps/web/src/map/paths.json` (land, borders, graticule, decorations keyed by ISO 3166 numeric id) and `anchors.json` (label positions in percent).
-3. At runtime, render the base map as inline SVG and switch decorations on by state. No geometry work in the browser.
+   Drop the fault-line decorations (sawteeth, ball-and-bar ticks). Direction B fills the country (coral steps for a premium, blue for a discount) and puts a dot with a soft halo on it; the top rifts get a white pill label such as "Argentina +4.1%". Labels flip to the left of the dot near the right edge and never overlap.
+2. Precompute, for every country that can appear (table below), its path and its dot anchor. Write `apps/web/src/map/paths.json` (land, graticule, country paths keyed by ISO 3166 numeric id) and `anchors.json` (dot positions in map units).
+3. At runtime, render the base map as inline SVG and switch fills, dots and labels on by state. No geometry work in the browser.
 
 Currency to country (ISO 3166 numeric ids as world-atlas strings):
 
@@ -905,16 +904,16 @@ Currency to country (ISO 3166 numeric ids as world-atlas strings):
 | COP | 170 | MXN | 484 | CLP | 152 |
 | PEN | 604 | GBP | 826 | | |
 
-EUR and USD go in the table without border decoration.
+EUR and USD go in the table without a map fill.
 
-Give the map a text alternative: the currency table is the accessible view, and the SVG has a title and description.
+Give the map a text alternative: the currency table is the accessible view, and the SVG has a title and description. Colour is never the only signal: every value carries its sign, and the legend names both colours.
 
 ### The seismograph trace (data, not decoration)
 
-- **Home band:** each 10-second bin adds one zig and one zag, from +a to −a, with a = k·√(launches in that bin). The quiet background is the real launch rate.
+- **Home band:** one rounded vertical bar per 10-second bin, centred on the axis, height k·√(launches in that bin). Neutral grey normally, green inside a published burst, a coral line at "now". The quiet background is the real launch rate.
 - **Burst page:** the band does the same with only the theme's launches, from 5 minutes before the first launch to now (at most 60 minutes).
-- **Flags** mark detection times with teal "M{mag} {Theme}" labels and pick lines. Labels never overlap. When two flags are within 56px, keep the larger burst's label and leave the other as a mark. On phones, flags show only "M{mag}" and the names go in a list under the band.
-- **One motion:** the trace draws in once on first load with `clip-path: inset()`, and appears at once with `prefers-reduced-motion`. New live data extends the trace without replaying the animation.
+- **Flags** mark detection times with frosted pill "M{mag} {Theme}" labels on dashed green pick lines. Labels never overlap. When two flags are within 56px, keep the larger burst's label and leave the other as a mark. On phones, flags show only "M{mag}" and the names go in a list under the band.
+- **One motion:** the bars draw in once on first load with `clip-path: inset()`, and appears at once with `prefers-reduced-motion`. New live data extends the trace without replaying the animation.
 
 ### Copy rules
 
@@ -1211,4 +1210,4 @@ Tick each item in `docs/STATUS.md` with the command and its output, or a screens
 - Peer-to-peer market scraping or any data source other than the CoinGecko API, Jupiter and Solana RPC.
 - Version-1 transactions.
 - Copying or reskinning a CoinGecko starter recipe.
-- Copying the look of other hackathon entries. Faultline's look is the survey-sheet style in `design/`.
+- Copying the look of other hackathon entries. Faultline's look is the soft-dashboard style in `design/direction-b/`.

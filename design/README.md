@@ -1,5 +1,7 @@
 # Faultline design reference
 
+**The look changed.** Direction B in `direction-b/` (soft sage dashboard, Satoshi) replaces the colours, type and decoration described below. The mockups and screenshots here still define layout, content, copy and the journey.
+
 Approved mockups for Faultline, made before the build. They live in the repo as `design/`, and the build prompt points Claude Code here.
 
 The screens follow one journey: discover, investigate, connect, evaluate, act. Steps 2 and 3 share the signal page; steps 4 and 5 share the market page.
