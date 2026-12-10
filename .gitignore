@@ -16,3 +16,7 @@ test-results/
 # Satoshi webfont: the ITF Free Font License forbids redistributing it through a repository
 apps/web/public/fonts/
 *.tsbuildinfo
+
+# TypeScript build-mode output for the web app
+.tsbuild/
+next-env.d.ts

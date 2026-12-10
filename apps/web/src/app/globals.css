@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* Satoshi from Fontshare, self-hosted. The files are fetched by `pnpm fonts:fetch` and never committed (ITF licence). */
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Direction B tokens (design/direction-b/DIRECTION.md). */
+@theme {
+  --font-sans: "Satoshi", system-ui, sans-serif;
+  --color-canvas: #e7ece9;
+  --color-glow: #f4f7f5;
+  --color-ink: #1a1f1d;
+  --color-ink-2: #46504b;
+  --color-ink-3: #6f7974;
+  --color-rule: #dfe5e1;
+  --color-fill: #eef2ef;
+  --color-green: #3e6b57;
+  --color-green-tint: #dce8e0;
+  --color-green-ink: #2c5242;
+  --color-coral: #d9603b;
+  --color-coral-1: #f1b9a4;
+  --color-coral-2: #e88e6e;
+  --color-coral-3: #d9603b;
+  --color-coral-tint: #f7e1d8;
+  --color-coral-ink: #a2421f;
+  --color-blue: #3d72a6;
+  --color-blue-map: #8db0d3;
+  --color-blue-tint: #dce6f1;
+  --color-blue-ink: #2b5a87;
+  --color-land: #d9e1dc;
+  --color-border-map: #f6f8f7;
+  --color-graticule: #d3dcd7;
+  --color-bars: #c8d0cb;
+  --color-sage-1: #7c9886;
+  --color-sage-2: #4e6c5a;
+  --color-sample: #fff4d6;
+  --color-sample-ink: #7a5a00;
+  --radius-card: 22px;
+  --radius-panel: 26px;
+  --radius-tile: 12px;
+  --shadow-card: 0 1px 2px rgba(22, 32, 27, 0.04), 0 10px 30px rgba(22, 32, 27, 0.06);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 1.45;
+    background:
+      radial-gradient(1200px 600px at 50% 0%, var(--color-glow) 0%, rgba(244, 247, 245, 0) 70%),
+      var(--color-canvas);
+    background-attachment: fixed;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; border-radius: 4px; }
+  h1, h2, h3 { font-weight: inherit; }
+}
+
+@layer components {
+  .app { max-width: 1384px; margin: 0 auto; padding: 28px; }
+  @media (max-width: 719px) { .app { padding: 16px; } }
+
+  .num { font-weight: 300; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--color-ink-3); }
+  .card {
+    background: rgba(251, 252, 251, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(14px);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; background: #fff; border: 1px solid var(--color-rule); color: var(--color-ink-2); white-space: nowrap;
+  }
+  .pill-green { background: var(--color-green-tint); border-color: transparent; color: var(--color-green-ink); }
+  .pill-coral { background: var(--color-coral-tint); border-color: transparent; color: var(--color-coral-ink); }
+  .pill-blue { background: var(--color-blue-tint); border-color: transparent; color: var(--color-blue-ink); }
+  .pill-sample { background: var(--color-sample); color: var(--color-sample-ink); border-color: #f0dfa8; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px;
+    border-radius: 999px; font: inherit; font-weight: 500; font-size: 14px; line-height: 1; border: 0; cursor: pointer; white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--color-ink); border: 1px solid var(--color-rule); }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 50%; background: #fff; border: 1px solid var(--color-rule);
+    display: inline-grid; place-items: center; flex: none;
+  }
+  .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(26, 31, 29, 0.35); }
+  .link:hover { text-decoration-color: currentColor; }
+
+  .seg {
+    display: inline-flex; background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 999px; padding: 4px; box-shadow: var(--shadow-card);
+  }
+  .seg > a, .seg > button {
+    min-height: 36px; padding: 0 18px; border-radius: 999px; display: flex; align-items: center; font-weight: 500;
+    color: var(--color-ink-2); white-space: nowrap; background: transparent; border: 0; cursor: pointer; font: inherit; font-weight: 500;
+  }
+  .seg > [aria-current="page"], .seg > [aria-selected="true"] { background: var(--color-ink); color: #fff; }
+
+  .coins { display: inline-flex; background: var(--color-fill); border-radius: 999px; padding: 3px; }
+  .coins > a {
+    min-height: 28px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center;
+    font-size: 12.5px; font-weight: 500; color: var(--color-ink-3);
+  }
+  .coins > a[aria-current="true"] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+
+  .h2row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--color-ink-3); margin-top: 2px; }
+  .source { font-size: 12px; color: var(--color-ink-3); margin-top: 12px; }
+
+  .statrow { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); border-top: 1px solid var(--color-rule); }
+  .statrow > div { padding: 14px 22px; border-left: 1px solid var(--color-rule); }
+  .statrow > div:first-child { border-left: 0; }
+  .statrow span { font-size: 12px; color: var(--color-ink-3); display: block; }
+  .statrow b { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  @media (max-width: 719px) {
+    .statrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .statrow > div { padding: 12px 16px; border-top: 1px solid var(--color-rule); }
+    .statrow > div:nth-child(odd) { border-left: 0; }
+    .statrow > div:nth-child(-n + 2) { border-top: 0; }
+  }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tbl th { text-align: left; font-weight: 500; font-size: 12px; color: var(--color-ink-3); padding: 0 12px 8px 0; border-bottom: 1px solid var(--color-rule); white-space: nowrap; }
+  .tbl td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--color-rule); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl .r { text-align: right; }
+  .tbl b { font-weight: 500; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .panel {
+    border-radius: var(--radius-panel); padding: 22px; color: #fff;
+    background: radial-gradient(400px 300px at 80% 10%, rgba(255, 255, 255, 0.18), transparent 70%), linear-gradient(165deg, var(--color-sage-1), var(--color-sage-2));
+    box-shadow: 0 20px 40px rgba(40, 70, 55, 0.25);
+  }
+  .panel .btn-dark { background: var(--color-ink); }
+  .panel .k { font-size: 12.5px; opacity: 0.85; }
+  .panel a.link, .panel .link { text-decoration-color: rgba(255, 255, 255, 0.5); }
+  .panel .hr { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+
+  .callout { border-radius: 16px; padding: 12px 14px; background: var(--color-coral-tint); color: var(--color-coral-ink); font-size: 13px; }
+
+  .kind { font-size: 13px; color: var(--color-ink-2); display: flex; gap: 8px; align-items: center; }
+  .page-title { font-size: 40px; line-height: 1.1; font-weight: 300; letter-spacing: -0.03em; }
+  .big72 { font-size: 72px; }
+  @media (max-width: 719px) { .page-title { font-size: 32px; } .big72 { font-size: 56px; } }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+}
+
+/* The seismograph draws in once; reduced motion shows it at once (B12 "One motion"). */
+@keyframes trace-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.trace-in { animation: trace-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .trace-in { animation: none; } }
+
+/* Charts keep about 200px of height on phones instead of shrinking with the width. */
+.band-box { height: 200px; }
+@media (min-width: 720px) { .band-box { height: auto; aspect-ratio: 820 / var(--h); } }
+.chart-box { height: 200px; }
+@media (min-width: 720px) { .chart-box { height: auto; aspect-ratio: var(--w) / var(--h); } }
