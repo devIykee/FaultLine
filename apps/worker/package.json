@@ -1,0 +1,21 @@
+{
+  "name": "@faultline/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env.local --import tsx --watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsup",
+    "smoke": "node --env-file-if-exists=../../.env.local --import tsx src/smoke.ts"
+  },
+  "dependencies": {
+    "@faultline/coingecko": "workspace:*",
+    "@faultline/core": "workspace:*",
+    "@faultline/db": "workspace:*",
+    "@faultline/solana": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": { "tsup": "^9.0.0" }
+}

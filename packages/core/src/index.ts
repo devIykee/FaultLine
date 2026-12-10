@@ -14,3 +14,5 @@ export * from './receipt.js';
 export * from './rifts.js';
 export * from './scoring.js';
 export * from './stats.js';
+export * from './config/capital-controls.js';
+export * from './config/exchange-fees.js';

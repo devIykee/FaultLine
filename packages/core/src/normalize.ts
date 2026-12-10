@@ -2,6 +2,8 @@
 
 export interface Normalized {
   words: string[];
+  /** The kept words in their original order, for labels. */
+  ordered: string;
   joined: string;
   cjk: boolean;
 }
@@ -34,5 +36,5 @@ export function normalizeName(name: string | null | undefined, symbol?: string |
   const chosen = kept.length > 0 ? kept : all;
   const words = [...new Set(chosen)].sort();
   const joined = words.join('');
-  return { words, joined, cjk: CJK.test(joined) };
+  return { words, ordered: [...new Set(chosen)].join(' '), joined, cjk: CJK.test(joined) };
 }

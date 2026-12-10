@@ -121,7 +121,7 @@ export class ThemeIndex {
         }
       }
     }
-    const label = n.words.join(' ');
+    const label = n.ordered;
     if (bestId) {
       const t = this.themes.get(bestId)!;
       t.memberCount++;

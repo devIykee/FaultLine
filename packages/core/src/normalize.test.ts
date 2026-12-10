@@ -54,7 +54,7 @@ describe('clustering', () => {
     const idx = new ThemeIndex();
     const { id } = idx.assign('Goblin Chair', null, 1)!;
     idx.assign('GoblinChair', null, 2);
-    expect(idx.label(id)).toBe('Chair Goblin');
+    expect(idx.label(id)).toBe('Goblin Chair');
   });
   it('uses containment for longer names', () => {
     expect(similarity(normalizeName('Goblinchair'), normalizeName('Goblinchairs'))).toBeGreaterThan(0);
