@@ -11,6 +11,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@solana/kit':
+        specifier: ^8.6.0
+        version: 8.6.0(typescript@7.0.2)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
@@ -41,6 +44,9 @@ importers:
       '@faultline/solana':
         specifier: workspace:*
         version: link:../../packages/solana
+      '@solana/kit':
+        specifier: ^8.6.0
+        version: 8.6.0(typescript@7.0.2)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.3)(postgres@4.3.0)
