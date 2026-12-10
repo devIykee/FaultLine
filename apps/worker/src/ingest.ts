@@ -2,7 +2,7 @@
 import type { G4Message } from '@faultline/coingecko';
 import { normalizeName, type ThemeIndex } from '@faultline/core';
 import { t } from '@faultline/db';
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, sql, desc } from 'drizzle-orm';
 import type { Ctx } from './ctx.js';
 
 export const BIN_MS = 10_000;
@@ -39,7 +39,14 @@ export async function saveTheme(ctx: Ctx, themes: ThemeIndex, id: string): Promi
   await ctx.db.insert(t.themes).values(row).onConflictDoUpdate({ target: t.themes.id, set: row });
 }
 
-export async function assignTheme(ctx: Ctx, themes: ThemeIndex, tokenAddress: string, name: string | null, symbol: string | null, at: number): Promise<string | null> {
+export async function assignTheme(
+  ctx: Ctx,
+  themes: ThemeIndex,
+  tokenAddress: string,
+  name: string | null,
+  symbol: string | null,
+  at: number,
+): Promise<string | null> {
   const r = themes.assign(name, symbol, at);
   if (!r) return null;
   await ctx.db.update(t.launches).set({ themeId: r.id }).where(eq(t.launches.tokenAddress, tokenAddress));
@@ -47,7 +54,12 @@ export async function assignTheme(ctx: Ctx, themes: ThemeIndex, tokenAddress: st
   return r.id;
 }
 
-export async function handleG4(ctx: Ctx, themes: ThemeIndex, m: G4Message, source: 'ws' | 'rest'): Promise<'new' | 'dup' | 'graduated' | 'skip'> {
+export async function handleG4(
+  ctx: Ctx,
+  themes: ThemeIndex,
+  m: G4Message,
+  source: 'ws' | 'rest',
+): Promise<'new' | 'dup' | 'graduated' | 'skip'> {
   if (m.n !== 'solana') return 'skip';
   const at = m.t * 1000;
   const now = ctx.now();
@@ -60,7 +72,9 @@ export async function handleG4(ctx: Ctx, themes: ThemeIndex, m: G4Message, sourc
     await bumpBin(ctx, at, m.ty);
     if (res.length && m.pa) {
       // Keep the bonding-curve market and add the new pool for any burst the token belongs to.
-      await ctx.db.execute(sql`update burst_markets set is_bonding_curve = true where token_address = ${m.ta} and pool_address = ${m.fpa ?? ''}`);
+      await ctx.db.execute(
+        sql`update burst_markets set is_bonding_curve = true where token_address = ${m.ta} and pool_address = ${m.fpa ?? ''}`,
+      );
       await ctx.db.execute(sql`
         insert into burst_markets (burst_id, token_address, pool_address, dex, role, is_bonding_curve, symbol, name, price_at_detection, added_at)
         select burst_id, token_address, ${m.pa}, null, role, false, symbol, name, null, ${new Date(now)}
@@ -106,6 +120,8 @@ export async function enrichNames(ctx: Ctx, themes: ThemeIndex): Promise<number>
     const byAddr = new Map(tokens.map((x) => [x.address, x]));
     for (const r of batch) {
       const tok = byAddr.get(r.a);
+      // CoinGecko may not have indexed a brand-new token yet: try again later, for up to 15 minutes.
+      if (!tok && ctx.now() - r.createdAt.getTime() < 15 * 60_000) continue;
       await ctx.db
         .update(t.launches)
         .set({ name: tok?.name ?? null, symbol: tok?.symbol ?? null, namesFetchedAt: new Date(ctx.now()) })
@@ -120,8 +136,23 @@ export async function enrichNames(ctx: Ctx, themes: ThemeIndex): Promise<number>
 }
 
 /** After a reconnect: page the REST new-pools list until it overlaps the last token we saw. */
-export async function backfill(ctx: Ctx, themes: ThemeIndex, maxPages = 10): Promise<number> {
+export async function backfill(
+  ctx: Ctx,
+  themes: ThemeIndex,
+  maxPages = 10,
+  sinceMs: number | null = null,
+): Promise<number> {
   let added = 0;
+  if (sinceMs == null) {
+    const [last] = await ctx.db
+      .select({ c: t.launches.createdAt })
+      .from(t.launches)
+      .orderBy(desc(t.launches.createdAt))
+      .limit(1);
+    sinceMs = last?.c.getTime() ?? null;
+  }
+  // No history (first start): one page is enough to begin with.
+  if (sinceMs == null) maxPages = 1;
   for (let page = 1; page <= maxPages; page++) {
     const r = await ctx.cg.newPools(page);
     let overlap = false;
@@ -145,7 +176,7 @@ export async function backfill(ctx: Ctx, themes: ThemeIndex, maxPages = 10): Pro
         },
         'rest',
       );
-      if (res === 'dup') overlap = true;
+      if (sinceMs != null && created <= sinceMs) overlap = true;
       if (res === 'new') added++;
     }
     if (overlap || r.data.length < 20) break;
@@ -157,7 +188,10 @@ export async function restoreThemes(ctx: Ctx, themes: ThemeIndex): Promise<numbe
   const since = new Date(ctx.now() - 24 * 3600_000);
   const rows = await ctx.db.select().from(t.themes).where(sql`${t.themes.lastSeenAt} >= ${since}`);
   for (const r of rows) {
-    const rep = r.representatives as { reps: { words: string[]; joined: string; cjk: boolean }[]; labels: Record<string, number> };
+    const rep = r.representatives as {
+      reps: { words: string[]; joined: string; cjk: boolean }[];
+      labels: Record<string, number>;
+    };
     themes.load({
       id: r.id,
       reps: rep.reps,

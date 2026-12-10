@@ -11,6 +11,11 @@ export type FeedKind =
   | 'trending_seen'
   | 'receipt_confirmed';
 
-export async function emit(ctx: Ctx, kind: FeedKind, refId: string, payload: Record<string, unknown>): Promise<void> {
+export async function emit(
+  ctx: Ctx,
+  kind: FeedKind,
+  refId: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
   await ctx.db.insert(t.feedEvents).values({ kind, refId, createdAt: new Date(ctx.now()), payload });
 }

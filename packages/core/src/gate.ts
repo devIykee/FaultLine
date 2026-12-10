@@ -21,8 +21,11 @@ export function applyGate(g: GateInput, cfg = seismoConfig.gate): GateResult {
   if (!g.inBurstNow) reasons.push('not in burst state in the latest bin');
   if (g.tokens < cfg.minTokens) reasons.push(`only ${g.tokens} tokens`);
   if (g.distinctCreators < cfg.minCreators) reasons.push(`only ${g.distinctCreators} distinct creators`);
-  if (g.tokens > 0 && g.distinctCreators / g.tokens < cfg.minCreatorRatio)
+  // With creator info still incomplete, judge the ratio on the tokens whose creator is known (B8 step 7).
+  const ratioBase = g.creatorsKnown > 0 && g.creatorsKnown < g.tokens ? g.creatorsKnown : g.tokens;
+  if (ratioBase > 0 && g.distinctCreators / ratioBase < cfg.minCreatorRatio)
     reasons.push('too few creators for the number of tokens');
-  if (g.magnitude < cfg.minMagnitude) reasons.push(`magnitude ${g.magnitude.toFixed(1)} below ${cfg.minMagnitude}`);
+  if (g.magnitude < cfg.minMagnitude)
+    reasons.push(`magnitude ${g.magnitude.toFixed(1)} below ${cfg.minMagnitude}`);
   return { pass: reasons.length === 0, reasons, creatorsAtLeast: g.creatorsKnown < g.tokens };
 }

@@ -22,7 +22,14 @@ export function wilsonInterval(k: number, n: number): Interval {
   const den = 1 + (Z * Z) / n;
   const centre = (p + (Z * Z) / (2 * n)) / den;
   const half = (Z * Math.sqrt((p * (1 - p)) / n + (Z * Z) / (4 * n * n))) / den;
-  return { p, low: Math.max(0, centre - half), high: Math.min(1, centre + half), margin: half, method: 'wilson', n };
+  return {
+    p,
+    low: Math.max(0, centre - half),
+    high: Math.min(1, centre + half),
+    margin: half,
+    method: 'wilson',
+    n,
+  };
 }
 
 /** Normal approximation unless n < 100 or p sits near 0 or 1, then Wilson. */
@@ -40,7 +47,12 @@ export function quantile(sorted: number[], q: number): number | null {
   return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo);
 }
 
-export function medianIqr(values: number[]): { median: number | null; q1: number | null; q3: number | null; n: number } {
+export function medianIqr(values: number[]): {
+  median: number | null;
+  q1: number | null;
+  q3: number | null;
+  n: number;
+} {
   const s = [...values].sort((a, b) => a - b);
   return { median: quantile(s, 0.5), q1: quantile(s, 0.25), q3: quantile(s, 0.75), n: s.length };
 }

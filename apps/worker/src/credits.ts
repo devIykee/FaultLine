@@ -25,7 +25,10 @@ export async function saveMeter(ctx: Ctx, keySnapshot?: unknown): Promise<void> 
   await ctx.db.insert(t.creditUsage).values(row).onConflictDoUpdate({ target: t.creditUsage.day, set: row });
 }
 
-export async function checkKey(ctx: Ctx, dailyCap: number): Promise<{ remaining: number | null; factor: number }> {
+export async function checkKey(
+  ctx: Ctx,
+  dailyCap: number,
+): Promise<{ remaining: number | null; factor: number }> {
   let remaining: number | null = null;
   let snap: unknown;
   try {
@@ -38,7 +41,9 @@ export async function checkKey(ctx: Ctx, dailyCap: number): Promise<{ remaining:
   await saveMeter(ctx, snap);
   const recent = await ctx.db.select().from(t.creditUsage).orderBy(desc(t.creditUsage.day)).limit(4);
   const past = recent.filter((r) => r.day !== ctx.cg.meter.usage.day);
-  const dailyRate = past.length ? past.reduce((s, r) => s + r.estimatedCredits, 0) / past.length : ctx.cg.meter.credits;
+  const dailyRate = past.length
+    ? past.reduce((s, r) => s + r.estimatedCredits, 0) / past.length
+    : ctx.cg.meter.credits;
   ctx.slowdown = slowdownFactor({
     creditsToday: ctx.cg.meter.credits,
     dailyCap,
@@ -46,6 +51,10 @@ export async function checkKey(ctx: Ctx, dailyCap: number): Promise<{ remaining:
     dailyRate,
     daysLeft: daysUntil(ctx.now()),
   });
-  if (ctx.slowdown.factor > 1) ctx.log.warn({ factor: ctx.slowdown.factor, reasons: ctx.slowdown.reasons }, 'polling slowed to save credits');
+  if (ctx.slowdown.factor > 1)
+    ctx.log.warn(
+      { factor: ctx.slowdown.factor, reasons: ctx.slowdown.reasons },
+      'polling slowed to save credits',
+    );
   return { remaining, factor: ctx.slowdown.factor };
 }

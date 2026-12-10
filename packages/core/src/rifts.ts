@@ -24,9 +24,18 @@ export const initialRift = (): RiftState => ({
   pendingSince: null,
 });
 
-export type RiftEvent = { type: 'opened'; at: number } | { type: 'updated' } | { type: 'closed'; at: number } | null;
+export type RiftEvent =
+  | { type: 'opened'; at: number }
+  | { type: 'updated' }
+  | { type: 'closed'; at: number }
+  | null;
 
-export function stepRift(s: RiftState, net: number, at: number, cfg = streetRateConfig): { state: RiftState; event: RiftEvent } {
+export function stepRift(
+  s: RiftState,
+  net: number,
+  at: number,
+  cfg = streetRateConfig,
+): { state: RiftState; event: RiftEvent } {
   const n = { ...s };
   if (!n.open) {
     if (net >= cfg.openNet) {
@@ -55,6 +64,18 @@ export function stepRift(s: RiftState, net: number, at: number, cfg = streetRate
     return { state: { ...initialRift() }, event: { type: 'closed', at } };
   }
   return { state: n, event: { type: 'updated' } };
+}
+
+/** A snapshot round with no eligible tickers: it breaks an opening run and counts toward closing. */
+export function missRift(
+  s: RiftState,
+  at: number,
+  cfg = streetRateConfig,
+): { state: RiftState; event: RiftEvent } {
+  if (!s.open) return { state: { ...s, above: 0, pendingSince: null }, event: null };
+  const below = s.below + 1;
+  if (below >= cfg.snapshotsInARow) return { state: { ...initialRift() }, event: { type: 'closed', at } };
+  return { state: { ...s, below }, event: { type: 'updated' } };
 }
 
 export function isPersistent(openedAt: number, now: number, cfg = streetRateConfig): boolean {

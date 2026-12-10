@@ -128,7 +128,10 @@ export const burstMarkets = pgTable(
     priceAtDetection: doublePrecision('price_at_detection'),
     addedAt: ts('added_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.burstId, t.poolAddress] }), index('burst_markets_pool_idx').on(t.poolAddress)],
+  (t) => [
+    primaryKey({ columns: [t.burstId, t.poolAddress] }),
+    index('burst_markets_pool_idx').on(t.poolAddress),
+  ],
 );
 
 export const poolSnapshots = pgTable(
@@ -204,7 +207,10 @@ export const premiumSnapshots = pgTable(
     volumeUsd: doublePrecision('volume_usd').notNull(),
     depthUsd: doublePrecision('depth_usd'),
   },
-  (t) => [primaryKey({ columns: [t.takenAt, t.coinId, t.fiat] }), index('premium_lookup_idx').on(t.coinId, t.fiat, t.takenAt)],
+  (t) => [
+    primaryKey({ columns: [t.takenAt, t.coinId, t.fiat] }),
+    index('premium_lookup_idx').on(t.coinId, t.fiat, t.takenAt),
+  ],
 );
 
 export const rifts = pgTable(

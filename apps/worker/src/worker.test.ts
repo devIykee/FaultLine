@@ -7,7 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { binStart } from './ingest.js';
 import { createWorker } from './worker.js';
 
-const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../../fixtures/recorded/${n}.json`, import.meta.url), 'utf8'));
+const fx = (n: string) =>
+  JSON.parse(readFileSync(new URL(`../../../fixtures/recorded/${n}.json`, import.meta.url), 'utf8'));
 const T0 = Date.UTC(2026, 11, 10, 12, 0, 0);
 let clock = T0;
 
@@ -16,12 +17,19 @@ const transport: Transport = async (path) => {
     const addr = path.split('/tokens/')[1]!.replace('/info', '');
     const n = Number(addr.replace(/\D/g, '')) || 0;
     const base = fx('token_info');
-    base.data.attributes = { ...base.data.attributes, address: addr, developer_address: `dev${n % 21}`, mint_authority: 'no', freeze_authority: 'no' };
+    base.data.attributes = {
+      ...base.data.attributes,
+      address: addr,
+      developer_address: `dev${n % 21}`,
+      mint_authority: 'no',
+      freeze_authority: 'no',
+    };
     return base;
   }
   if (path.includes('/tokens/multi/')) return { data: [] };
   if (path.includes('/pools/multi/')) return { data: [] };
-  if (path.endsWith('/simple/price')) return { tether: { usd: 1 }, 'usd-coin': { usd: 1 }, bitcoin: { usd: 90000 }, solana: { usd: 150 } };
+  if (path.endsWith('/simple/price'))
+    return { tether: { usd: 1 }, 'usd-coin': { usd: 1 }, bitcoin: { usd: 90000 }, solana: { usd: 150 } };
   if (path.endsWith('/exchange_rates')) return fx('exchange_rates');
   if (path.includes('/coins/tether/tickers')) {
     const r = fx('tickers_tether_p1');
@@ -40,7 +48,14 @@ let w: Awaited<ReturnType<typeof createWorker>>;
 beforeAll(async () => {
   const { db } = await connectPglite();
   w = await createWorker(
-    { coingeckoKey: 'test', receiptsCluster: 'devnet', devnetRpc: 'http://127.0.0.1:1', dailyCreditCap: 22000, transport, disableStream: true },
+    {
+      coingeckoKey: 'test',
+      receiptsCluster: 'devnet',
+      devnetRpc: 'http://127.0.0.1:1',
+      dailyCreditCap: 22000,
+      transport,
+      disableStream: true,
+    },
     { db, now: () => clock },
   );
   w.ctx.jup = null;
@@ -58,14 +73,47 @@ describe('worker end to end on PGlite', () => {
     for (let i = 0; i < 37; i++) {
       clock = T0 + Math.floor((i * 9 * 60_000) / 37);
       const r = await import('./ingest.js').then((m) =>
-        m.handleG4(w.ctx, w.themes, { ty: 'launchpad_new', n: 'solana', ta: `tok${i}`, tn: names[i % names.length]!, tsy: 'GOB', pa: `pool${i}`, fpa: null, t: Math.floor(clock / 1000) }, 'ws'),
+        m.handleG4(
+          w.ctx,
+          w.themes,
+          {
+            ty: 'launchpad_new',
+            n: 'solana',
+            ta: `tok${i}`,
+            tn: names[i % names.length]!,
+            tsy: 'GOB',
+            pa: `pool${i}`,
+            fpa: null,
+            t: Math.floor(clock / 1000),
+          },
+          'ws',
+        ),
       );
       expect(r).toBe('new');
     }
     // A stray other theme.
-    await import('./ingest.js').then((m) => m.handleG4(w.ctx, w.themes, { ty: 'dex_new', n: 'solana', ta: 'other', tn: 'Moon Tax', tsy: 'MTAX', pa: 'p', fpa: null, t: Math.floor(clock / 1000) }, 'ws'));
+    await import('./ingest.js').then((m) =>
+      m.handleG4(
+        w.ctx,
+        w.themes,
+        {
+          ty: 'dex_new',
+          n: 'solana',
+          ta: 'other',
+          tn: 'Moon Tax',
+          tsy: 'MTAX',
+          pa: 'p',
+          fpa: null,
+          t: Math.floor(clock / 1000),
+        },
+        'ws',
+      ),
+    );
     expect(w.themes.size).toBe(2);
-    const [bin] = await w.ctx.db.select().from(t.launchBins).where(sql`bin_start = ${binStart(clock)}`);
+    const [bin] = await w.ctx.db
+      .select()
+      .from(t.launchBins)
+      .where(sql`bin_start = ${binStart(clock)}`);
     expect(bin!.total).toBeGreaterThan(4);
 
     clock = T0 + 9 * 60_000 + 5_000;
@@ -96,7 +144,21 @@ describe('worker end to end on PGlite', () => {
 
   it('records graduation and ends the burst after 10 quiet minutes', async () => {
     await import('./ingest.js').then((m) =>
-      m.handleG4(w.ctx, w.themes, { ty: 'launchpad_graduated', n: 'solana', ta: 'tok0', tn: 'Goblin Chair', tsy: 'GOB', pa: 'newpool', fpa: 'pool0', t: Math.floor(clock / 1000) }, 'ws'),
+      m.handleG4(
+        w.ctx,
+        w.themes,
+        {
+          ty: 'launchpad_graduated',
+          n: 'solana',
+          ta: 'tok0',
+          tn: 'Goblin Chair',
+          tsy: 'GOB',
+          pa: 'newpool',
+          fpa: 'pool0',
+          t: Math.floor(clock / 1000),
+        },
+        'ws',
+      ),
     );
     const rows = await w.ctx.db.select().from(t.burstMarkets).where(sql`token_address = 'tok0'`);
     expect(rows.map((r) => r.poolAddress).sort()).toEqual(['newpool', 'pool0']);

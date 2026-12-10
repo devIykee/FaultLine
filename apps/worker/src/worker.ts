@@ -11,7 +11,13 @@ import { backfill, enrichNames, handleG4, restoreThemes } from './ingest.js';
 import { ReceiptQueue } from './receipts.js';
 import { Scheduler } from './scheduler.js';
 import { Seismograph } from './seismo.js';
-import { checkCoinGeckoTrending, checkGeckoTerminalTrending, checkNews, checkOutcomes, refreshBurstMarkets } from './signals.js';
+import {
+  checkCoinGeckoTrending,
+  checkGeckoTerminalTrending,
+  checkNews,
+  checkOutcomes,
+  refreshBurstMarkets,
+} from './signals.js';
 import { StreetRate } from './streetrate.js';
 
 export interface WorkerConfig {
@@ -44,9 +50,24 @@ export function configFromEnv(): WorkerConfig {
 }
 
 export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () => number } = {}) {
-  const log = pino({ level: process.env.LOG_LEVEL ?? 'info', redact: ['*.apiKey', '*.secret', '*.coingeckoKey'] });
-  const conn = opts.db ? { db: opts.db, close: async () => {} } : cfg.databaseUrl ? await connectPostgres(cfg.databaseUrl) : await connectPglite();
-  const cg = new CoinGecko({ transport: cfg.transport ?? liveTransport(cfg.coingeckoKey), perMinute: 400, log: (m, x) => log.warn(x, m) });
+  const log = pino({
+    level: process.env.LOG_LEVEL ?? 'info',
+    redact: ['*.apiKey', '*.secret', '*.coingeckoKey'],
+  });
+  if (!opts.db && !cfg.databaseUrl && process.env.FIXTURE_MODE !== '1' && !process.env.SMOKE_IN_MEMORY)
+    throw new Error(
+      'DATABASE_URL is not set. The worker needs Postgres (set FIXTURE_MODE=1 for an in-memory database).',
+    );
+  const conn = opts.db
+    ? { db: opts.db, close: async () => {} }
+    : cfg.databaseUrl
+      ? await connectPostgres(cfg.databaseUrl)
+      : await connectPglite();
+  const cg = new CoinGecko({
+    transport: cfg.transport ?? liveTransport(cfg.coingeckoKey),
+    perMinute: 400,
+    log: (m, x) => log.warn(x, m),
+  });
   const rpcUrl = cfg.receiptsCluster === 'devnet' ? cfg.devnetRpc : (cfg.mainnetRpc ?? '');
   const ctx: Ctx = {
     db: conn.db,
@@ -62,7 +83,11 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
   const street = new StreetRate(ctx);
   const receipts = new ReceiptQueue(ctx);
   const sched = new Scheduler(ctx);
-  const stream = new G4Stream({ apiKey: cfg.coingeckoKey, log: (m, x) => log.info(x, m), onMessageCounted: () => cg.meter.ws() });
+  const stream = new G4Stream({
+    apiKey: cfg.coingeckoKey,
+    log: (m, x) => log.info(x, m),
+    onMessageCounted: () => cg.meter.ws(),
+  });
   const counters = { launches: 0, graduations: 0, dups: 0, backfilled: 0 };
   let minute = 0;
 
@@ -75,8 +100,15 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
       })
       .catch((e: Error) => log.warn({ err: e.message }, 'ingest failed'));
   });
+  // Remember when data last arrived before a drop, so the backfill pages back to exactly there.
+  let lastDataBeforeDrop: number | null = null;
+  stream.on('state', (s: string) => {
+    if (s !== 'open' && lastDataBeforeDrop == null) lastDataBeforeDrop = stream.lastDataAt ?? null;
+  });
   stream.on('reconnected', () => {
-    backfill(ctx, themes)
+    const since = lastDataBeforeDrop;
+    lastDataBeforeDrop = null;
+    backfill(ctx, themes, 10, since)
       .then((n) => {
         counters.backfilled += n;
         log.info({ added: n }, 'backfill after reconnect');
@@ -94,7 +126,13 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
     slowdown: ctx.slowdown,
     restQueue: cg.limiter.pending,
     infoQueue: seismo.infoQueue.length,
-    receipts: { enabled: receipts.enabled, address: receipts.address, cluster: cfg.receiptsCluster, pending: await receipts.pending(), lastError: receipts.lastError },
+    receipts: {
+      enabled: receipts.enabled,
+      address: receipts.address,
+      cluster: cfg.receiptsCluster,
+      pending: await receipts.pending(),
+      lastError: receipts.lastError,
+    },
     jobs: sched.jobs.map((j) => ({ name: j.name, lastOkAt: j.lastOkAt, lastError: j.lastError })),
   });
 
@@ -128,7 +166,10 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
     async () => {
       const s = await status();
       const row = { worker: 'main', beatAt: new Date(ctx.now()), status: s };
-      await ctx.db.insert(t.heartbeats).values(row).onConflictDoUpdate({ target: t.heartbeats.worker, set: row });
+      await ctx.db
+        .insert(t.heartbeats)
+        .values(row)
+        .onConflictDoUpdate({ target: t.heartbeats.worker, set: row });
     },
     { slowable: false },
   );
@@ -147,8 +188,24 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
       await loadMeter(ctx);
       const restored = await restoreThemes(ctx, themes);
       await receipts.init();
-      log.info({ restoredThemes: restored, receipts: receipts.enabled ? receipts.address : 'disabled', cluster: cfg.receiptsCluster }, 'worker starting');
-      if (!cfg.disableStream) stream.start();
+      log.info(
+        {
+          restoredThemes: restored,
+          receipts: receipts.enabled ? receipts.address : 'disabled',
+          cluster: cfg.receiptsCluster,
+        },
+        'worker starting',
+      );
+      if (!cfg.disableStream) {
+        stream.start();
+        // A deploy or restart also leaves a gap: fill it from the REST list.
+        backfill(ctx, themes)
+          .then((n) => {
+            counters.backfilled += n;
+            log.info({ added: n }, 'backfill at start');
+          })
+          .catch((e: Error) => log.warn({ err: e.message }, 'backfill at start failed'));
+      }
       sched.start();
     },
     async stop() {

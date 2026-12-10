@@ -6,10 +6,16 @@ import * as s from './schemas.js';
 
 export const PRO_BASE = 'https://pro-api.coingecko.com/api/v3';
 
-export type Transport = (path: string, query: Record<string, string | number | boolean | undefined>) => Promise<unknown>;
+export type Transport = (
+  path: string,
+  query: Record<string, string | number | boolean | undefined>,
+) => Promise<unknown>;
 
 export class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -45,7 +51,11 @@ export class CoinGecko {
     this.meter = o.meter ?? new CreditMeter();
   }
 
-  async get<T extends z.ZodTypeAny>(path: string, query: Record<string, string | number | boolean | undefined>, schema: T): Promise<z.infer<T>> {
+  async get<T extends z.ZodTypeAny>(
+    path: string,
+    query: Record<string, string | number | boolean | undefined>,
+    schema: T,
+  ): Promise<z.infer<T>> {
     let lastErr: unknown;
     for (let attempt = 0; attempt < 4; attempt++) {
       await this.limiter.acquire();
@@ -82,29 +92,52 @@ export class CoinGecko {
     return r.data.map(s.parseToken);
   }
   async tokenInfo(address: string) {
-    return s.parseTokenInfo(await this.get(`/onchain/networks/solana/tokens/${address}/info`, {}, s.tokenInfo));
+    return s.parseTokenInfo(
+      await this.get(`/onchain/networks/solana/tokens/${address}/info`, {}, s.tokenInfo),
+    );
   }
   async tokenPools(address: string) {
-    const r = await this.get(`/onchain/networks/solana/tokens/${address}/pools`, { include: 'dex' }, s.poolList);
+    const r = await this.get(
+      `/onchain/networks/solana/tokens/${address}/pools`,
+      { include: 'dex' },
+      s.poolList,
+    );
     return r.data.map(s.parsePool);
   }
   async poolsMulti(addresses: string[]) {
     if (!addresses.length) return [];
-    const r = await this.get(`/onchain/networks/solana/pools/multi/${addresses.slice(0, 50).join(',')}`, { include: 'base_token,dex' }, s.poolList);
+    const r = await this.get(
+      `/onchain/networks/solana/pools/multi/${addresses.slice(0, 50).join(',')}`,
+      { include: 'base_token,dex' },
+      s.poolList,
+    );
     return r.data.map(s.parsePool);
   }
   async trendingPools(page: number, duration: '5m' | '1h' | '6h' | '24h' = '5m') {
-    const r = await this.get('/onchain/networks/solana/trending_pools', { duration, include: 'base_token', page }, s.poolList);
+    const r = await this.get(
+      '/onchain/networks/solana/trending_pools',
+      { duration, include: 'base_token', page },
+      s.poolList,
+    );
     const tokens = new Map<string, { name: string | null; symbol: string | null }>();
     for (const inc of r.included ?? [])
       if (inc.type === 'token')
-        tokens.set(String(inc.attributes.address ?? ''), { name: (inc.attributes.name as string) ?? null, symbol: (inc.attributes.symbol as string) ?? null });
+        tokens.set(String(inc.attributes.address ?? ''), {
+          name: (inc.attributes.name as string) ?? null,
+          symbol: (inc.attributes.symbol as string) ?? null,
+        });
     return r.data.map((p) => {
       const pool = s.parsePool(p);
       return { pool, token: pool.baseTokenAddress ? (tokens.get(pool.baseTokenAddress) ?? null) : null };
     });
   }
-  async ohlcv(pool: string, timeframe: 'second' | 'minute' | 'hour' | 'day', aggregate: number, limit = 300, beforeTimestamp?: number) {
+  async ohlcv(
+    pool: string,
+    timeframe: 'second' | 'minute' | 'hour' | 'day',
+    aggregate: number,
+    limit = 300,
+    beforeTimestamp?: number,
+  ) {
     const r = await this.get(
       `/onchain/networks/solana/pools/${pool}/ohlcv/${timeframe}`,
       { aggregate, limit, currency: 'usd', include_empty_intervals: true, before_timestamp: beforeTimestamp },
@@ -123,12 +156,21 @@ export class CoinGecko {
   tickers(coinId: string, page: number, exchangeIds?: string[]) {
     return this.get(
       `/coins/${coinId}/tickers`,
-      { order: 'volume_desc', depth: true, page, exchange_ids: exchangeIds?.length ? exchangeIds.join(',') : undefined },
+      {
+        order: 'volume_desc',
+        depth: true,
+        page,
+        exchange_ids: exchangeIds?.length ? exchangeIds.join(',') : undefined,
+      },
       s.tickers,
     );
   }
   async simplePrice(ids: string[]) {
-    return this.get('/simple/price', { ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: true }, s.simplePrice);
+    return this.get(
+      '/simple/price',
+      { ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: true },
+      s.simplePrice,
+    );
   }
   async exchangeRates() {
     return this.get('/exchange_rates', {}, s.exchangeRates);

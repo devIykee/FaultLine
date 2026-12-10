@@ -9,8 +9,23 @@ export interface Normalized {
 }
 
 const AFFIXES = new Set([
-  'baby', 'mini', 'mega', 'super', 'official', 'real', 'the', 'og', 'inu', 'coin', 'token', 'sol', 'solana',
-  'on', 'of', 'a', 'an',
+  'baby',
+  'mini',
+  'mega',
+  'super',
+  'official',
+  'real',
+  'the',
+  'og',
+  'inu',
+  'coin',
+  'token',
+  'sol',
+  'solana',
+  'on',
+  'of',
+  'a',
+  'an',
 ]);
 
 const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Emoji_Component}‍️]/gu;

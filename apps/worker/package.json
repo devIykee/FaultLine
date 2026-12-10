@@ -10,6 +10,7 @@
     "smoke": "node --env-file-if-exists=../../.env.local --import tsx src/smoke.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@faultline/coingecko": "workspace:*",
     "@faultline/core": "workspace:*",
     "@faultline/db": "workspace:*",

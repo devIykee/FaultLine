@@ -6,6 +6,7 @@ import {
   exchangeFees,
   hashPayload,
   initialRift,
+  missRift,
   isPersistent,
   memoText,
   meanNet,
@@ -83,7 +84,10 @@ export class StreetRate {
         await this.ctx.db
           .insert(t.marketUniverse)
           .values(row)
-          .onConflictDoUpdate({ target: [t.marketUniverse.coinId, t.marketUniverse.exchangeId, t.marketUniverse.fiat], set: row });
+          .onConflictDoUpdate({
+            target: [t.marketUniverse.coinId, t.marketUniverse.exchangeId, t.marketUniverse.fiat],
+            set: row,
+          });
         stored++;
       }
     }
@@ -114,7 +118,9 @@ export class StreetRate {
             const k = `${tk.exchangeId}|${tk.fiat}`;
             if (want.has(k) && !got.has(k)) got.set(k, tk);
           }
-          const missing = batch.some((ex) => mine.some((u) => u.exchangeId === ex && !got.has(`${ex}|${u.fiat}`)));
+          const missing = batch.some((ex) =>
+            mine.some((u) => u.exchangeId === ex && !got.has(`${ex}|${u.fiat}`)),
+          );
           if (r.tickers.length < 100 || !missing) break;
         }
       }
@@ -123,7 +129,10 @@ export class StreetRate {
         const fx = this.fx.get(tk.fiat);
         const lastUsd = fx ? tk.last / fx : (tk.convertedLastUsd ?? Number.NaN);
         if (fx && tk.convertedLastUsd && Math.abs(lastUsd / tk.convertedLastUsd - 1) > 0.002)
-          ctx.log.debug({ fiat: tk.fiat, exchange: tk.exchangeId }, 'converted_last.usd differs from last / fx_ref by more than 0.2%');
+          ctx.log.debug(
+            { fiat: tk.fiat, exchange: tk.exchangeId },
+            'converted_last.usd differs from last / fx_ref by more than 0.2%',
+          );
         await ctx.db
           .insert(t.tickerSnapshots)
           .values({
@@ -164,9 +173,15 @@ export class StreetRate {
       const global = this.global.get(c.id);
       const sol = this.global.get('solana') ?? 150;
       if (!global) continue;
+      const seen = new Set<string>();
       for (const [fiat, list] of byFiat) {
-        const p = computePremium(list, global, now, { solPriceUsd: sol, jupiterFeeBps: this.jupiterFeeBps, tradingFees: exchangeFees });
+        const p = computePremium(list, global, now, {
+          solPriceUsd: sol,
+          jupiterFeeBps: this.jupiterFeeBps,
+          tradingFees: exchangeFees,
+        });
         if (!p) continue;
+        seen.add(fiat);
         const best = p.perVenue[0]!;
         await ctx.db
           .insert(t.premiumSnapshots)
@@ -190,45 +205,80 @@ export class StreetRate {
         premiums++;
         await this.stepRift(c.id, fiat, best.costs.net, p.rawPremium, best.ticker.exchangeId, now);
       }
+      // Pairs with a rift open (or opening) but no eligible tickers this round: count it as a miss.
+      const watched = await ctx.db.select().from(t.riftWatch).where(eq(t.riftWatch.coinId, c.id));
+      for (const w of watched) {
+        const st = w.state as RiftState;
+        if (!seen.has(w.fiat) && (st.open || st.above > 0))
+          await this.stepRift(c.id, w.fiat, null, 0, '', now);
+      }
     }
     return { tickers: tickerCount, premiums };
   }
 
-  private async stepRift(coinId: string, fiat: string, net: number, rawPremium: number, bestExchange: string, now: number) {
+  /** Advances the rift state machine. `net` null means no eligible tickers this round. */
+  private async stepRift(
+    coinId: string,
+    fiat: string,
+    net: number | null,
+    rawPremium: number,
+    bestExchange: string,
+    now: number,
+  ) {
     const ctx = this.ctx;
-    const [w] = await ctx.db.select().from(t.riftWatch).where(and(eq(t.riftWatch.coinId, coinId), eq(t.riftWatch.fiat, fiat)));
+    const [w] = await ctx.db
+      .select()
+      .from(t.riftWatch)
+      .where(and(eq(t.riftWatch.coinId, coinId), eq(t.riftWatch.fiat, fiat)));
     const prev = (w?.state as RiftState | undefined) ?? initialRift();
-    const { state, event } = stepRift(prev, net, now);
+    const { state, event } = net == null ? missRift(prev, now) : stepRift(prev, net, now);
     const ws = { coinId, fiat, state, updatedAt: new Date(now) };
-    await ctx.db.insert(t.riftWatch).values(ws).onConflictDoUpdate({ target: [t.riftWatch.coinId, t.riftWatch.fiat], set: ws });
-    if (event?.type === 'opened') {
+    const saveWatch = (db: typeof ctx.db) =>
+      db
+        .insert(t.riftWatch)
+        .values(ws)
+        .onConflictDoUpdate({ target: [t.riftWatch.coinId, t.riftWatch.fiat], set: ws });
+    if (event?.type !== 'opened') await saveWatch(ctx.db);
+    if (event?.type === 'opened' && net != null) {
       const id = randomUUID();
-      const payload = riftPayload({ id, openedAt: new Date(event.at).toISOString(), coin: coinId, fiat, rawPremium, netOn1000: net, bestExchange });
-      const hash = hashPayload(payload);
-      await ctx.db.insert(t.rifts).values({
+      const payload = riftPayload({
         id,
-        coinId,
+        openedAt: new Date(event.at).toISOString(),
+        coin: coinId,
         fiat,
-        openedAt: new Date(event.at),
-        openRawPremium: rawPremium,
-        openNet: net,
-        peakNet: state.peakNet,
-        meanNet: meanNet(state),
-        snapshots: state.snapshots,
-        state,
-        payload,
-        payloadHash: hash,
-        receiptId: id,
+        rawPremium,
+        netOn1000: net,
+        bestExchange,
       });
-      await ctx.db.insert(t.receipts).values({
-        id,
-        kind: 'rift',
-        refId: id,
-        memo: memoText('rift', id, hash),
-        hash,
-        cluster: ctx.receipts.cluster,
-        status: 'queued',
-        createdAt: new Date(now),
+      const hash = hashPayload(payload);
+      // The rift, its receipt and the open watch state are saved together, or not at all (retried next round).
+      await ctx.db.transaction(async (tx) => {
+        await tx.insert(t.rifts).values({
+          id,
+          coinId,
+          fiat,
+          openedAt: new Date(event.at),
+          openRawPremium: rawPremium,
+          openNet: net,
+          peakNet: state.peakNet,
+          meanNet: meanNet(state),
+          snapshots: state.snapshots,
+          state,
+          payload,
+          payloadHash: hash,
+          receiptId: id,
+        });
+        await tx.insert(t.receipts).values({
+          id,
+          kind: 'rift',
+          refId: id,
+          memo: memoText('rift', id, hash),
+          hash,
+          cluster: ctx.receipts.cluster,
+          status: 'queued',
+          createdAt: new Date(now),
+        });
+        await saveWatch(tx as unknown as typeof ctx.db);
       });
       await emit(ctx, 'rift_opened', id, { coin: coinId, fiat, rawPremium, net, bestExchange });
     } else if (event) {
@@ -238,14 +288,23 @@ export class StreetRate {
         .where(and(eq(t.rifts.coinId, coinId), eq(t.rifts.fiat, fiat), isNull(t.rifts.closedAt)));
       if (!open) return;
       if (event.type === 'closed') {
-        await ctx.db.update(t.rifts).set({ closedAt: new Date(now) }).where(eq(t.rifts.id, open.id));
+        await ctx.db
+          .update(t.rifts)
+          .set({ closedAt: new Date(now) })
+          .where(eq(t.rifts.id, open.id));
         await emit(ctx, 'rift_closed', open.id, { coin: coinId, fiat });
       } else {
         await ctx.db
           .update(t.rifts)
-          .set({ peakNet: state.peakNet, meanNet: meanNet(state), snapshots: state.snapshots, state, persistent: isPersistent(open.openedAt.getTime(), now) })
+          .set({
+            peakNet: state.peakNet,
+            meanNet: meanNet(state),
+            snapshots: state.snapshots,
+            state,
+            persistent: isPersistent(open.openedAt.getTime(), now),
+          })
           .where(eq(t.rifts.id, open.id));
-        await emit(ctx, 'rift_updated', open.id, { coin: coinId, fiat, rawPremium, net });
+        if (net != null) await emit(ctx, 'rift_updated', open.id, { coin: coinId, fiat, rawPremium, net });
       }
     }
   }

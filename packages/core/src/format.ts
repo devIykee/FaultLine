@@ -19,7 +19,14 @@ export function formatUsd(x: number, o: { sign?: boolean; digits?: number } = {}
 
 export function formatCompactUsd(x: number): string {
   const a = Math.abs(x);
-  const s = a >= 1e9 ? `${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${(a / 1e3).toFixed(1)}K` : a.toFixed(0);
+  const s =
+    a >= 1e9
+      ? `${(a / 1e9).toFixed(1)}B`
+      : a >= 1e6
+        ? `${(a / 1e6).toFixed(1)}M`
+        : a >= 1e3
+          ? `${(a / 1e3).toFixed(1)}K`
+          : a.toFixed(0);
   return `${x < 0 ? MINUS : ''}$${s}`;
 }
 
@@ -35,7 +42,12 @@ export function formatInt(n: number): string {
 }
 
 export function formatClock(ms: number, tz?: string): string {
-  return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz });
+  return new Date(ms).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: tz,
+  });
 }
 
 export function formatDuration(ms: number): string {

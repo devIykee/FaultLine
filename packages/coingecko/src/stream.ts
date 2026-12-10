@@ -64,7 +64,10 @@ export class G4Stream extends EventEmitter<StreamEvents> {
 
   private connect(): void {
     this.setState(this.everConnected ? 'reconnecting' : 'connecting');
-    const ws = new WebSocket(this.o.url ?? STREAM_URL, { headers: { 'x-cg-pro-api-key': this.o.apiKey } });
+    const ws = new WebSocket(this.o.url ?? STREAM_URL, {
+      headers: { 'x-cg-pro-api-key': this.o.apiKey },
+      handshakeTimeout: 15_000,
+    });
     this.ws = ws;
     const alive = () => {
       this.lastMessageAt = Date.now();

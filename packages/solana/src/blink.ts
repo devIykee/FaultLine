@@ -46,13 +46,20 @@ export function compileBuild(b: BuildResponse, payer: string): string {
     ...b.otherInstructions,
   ].map(toIx);
   const bh = b.blockhashWithMetadata.blockhash;
-  const blockhash = (typeof bh === 'string' ? bh : getBase58Decoder().decode(new Uint8Array(bh))) as Blockhash;
+  const blockhash = (
+    typeof bh === 'string' ? bh : getBase58Decoder().decode(new Uint8Array(bh))
+  ) as Blockhash;
   const lookups: AddressesByLookupTableAddress = {};
-  for (const [k, v] of Object.entries(b.addressesByLookupTableAddress ?? {})) lookups[k as Address] = v.map((x) => address(x));
+  for (const [k, v] of Object.entries(b.addressesByLookupTableAddress ?? {}))
+    lookups[k as Address] = v.map((x) => address(x));
   const msg = pipe(
     createTransactionMessage({ version: 0 }),
     (m) => setTransactionMessageFeePayer(address(payer), m),
-    (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash, lastValidBlockHeight: BigInt(b.blockhashWithMetadata.lastValidBlockHeight) }, m),
+    (m) =>
+      setTransactionMessageLifetimeUsingBlockhash(
+        { blockhash, lastValidBlockHeight: BigInt(b.blockhashWithMetadata.lastValidBlockHeight) },
+        m,
+      ),
     (m) => appendTransactionMessageInstructions(ixs, m),
     (m) => compressTransactionMessageUsingAddressLookupTables(m, lookups),
   );
@@ -60,4 +67,3 @@ export function compileBuild(b: BuildResponse, payer: string): string {
   const bytes = getTransactionEncoder().encode(tx);
   return getBase64Decoder().decode(bytes);
 }
-

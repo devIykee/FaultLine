@@ -5,7 +5,8 @@ import { RateLimiter } from './limiter.js';
 import { backoffDelay } from './stream.js';
 import { CreditMeter } from './credits.js';
 
-const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../../fixtures/recorded/${n}.json`, import.meta.url), 'utf8'));
+const fx = (n: string) =>
+  JSON.parse(readFileSync(new URL(`../../../fixtures/recorded/${n}.json`, import.meta.url), 'utf8'));
 
 describe('zod schemas against recorded fixtures', () => {
   it('parses new pools, pools/multi and tokens/multi', () => {
@@ -38,7 +39,19 @@ describe('zod schemas against recorded fixtures', () => {
     expect(t.every((x) => x.fiat !== 'USD' && x.coinSymbol === 'USDT')).toBe(true);
   });
   it('validates a G4 message', () => {
-    expect(s.g4Message.safeParse({ c: 'G4', ty: 'launchpad_new', n: 'solana', ta: 'x', tn: null, tsy: null, pa: 'p', fpa: null, t: 1 }).success).toBe(true);
+    expect(
+      s.g4Message.safeParse({
+        c: 'G4',
+        ty: 'launchpad_new',
+        n: 'solana',
+        ta: 'x',
+        tn: null,
+        tsy: null,
+        pa: 'p',
+        fpa: null,
+        t: 1,
+      }).success,
+    ).toBe(true);
   });
 });
 

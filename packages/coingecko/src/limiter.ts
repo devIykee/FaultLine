@@ -4,7 +4,11 @@ export class RateLimiter {
   private queue: (() => void)[] = [];
   private timer: NodeJS.Timeout | null = null;
 
-  constructor(private perMinute: number, private readonly maxQueue = 2000, private readonly now = () => Date.now()) {}
+  constructor(
+    private perMinute: number,
+    private readonly maxQueue = 2000,
+    private readonly now = () => Date.now(),
+  ) {}
 
   get pending(): number {
     return this.queue.length;

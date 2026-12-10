@@ -17,7 +17,12 @@ export class Scheduler {
   private timer: NodeJS.Timeout | null = null;
   constructor(private readonly ctx: Ctx) {}
 
-  add(name: string, everyMs: number, run: () => Promise<unknown>, opts: { slowable?: boolean; runAtStart?: boolean } = {}): void {
+  add(
+    name: string,
+    everyMs: number,
+    run: () => Promise<unknown>,
+    opts: { slowable?: boolean; runAtStart?: boolean } = {},
+  ): void {
     this.jobs.push({
       name,
       everyMs,

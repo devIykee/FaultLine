@@ -31,7 +31,13 @@ function themesOf(names: string[]): string[] {
 
 describe('clustering', () => {
   it('groups the Goblin Chair family', () => {
-    const ids = themesOf(['Goblin Chair', 'GoblinChair', 'Chair Goblin', 'Baby Goblin Chair', 'Goblin Chair 2.0']);
+    const ids = themesOf([
+      'Goblin Chair',
+      'GoblinChair',
+      'Chair Goblin',
+      'Baby Goblin Chair',
+      'Goblin Chair 2.0',
+    ]);
     expect(new Set(ids).size).toBe(1);
   });
   it('keeps Moon Tax and Moon Cat apart', () => {

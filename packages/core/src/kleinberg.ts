@@ -50,7 +50,12 @@ export function baselineShare(themePrev: number, allPrev: number): number {
   return (themePrev + 1) / (allPrev + 1);
 }
 
-export function detectBursts(d: number[], r: number[], p0: number, opts: KleinbergOptions = {}): KleinbergResult {
+export function detectBursts(
+  d: number[],
+  r: number[],
+  p0: number,
+  opts: KleinbergOptions = {},
+): KleinbergResult {
   const s = opts.s ?? 3;
   const gamma = opts.gamma ?? 1;
   const p1 = Math.min(s * p0, opts.maxP1 ?? 0.5);

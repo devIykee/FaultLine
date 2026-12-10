@@ -18,7 +18,14 @@ export const orderResponse = z
     priceImpact: z.number().optional(),
     slippageBps: z.number().optional(),
     routePlan: z
-      .array(z.object({ percent: z.number().optional(), swapInfo: z.object({ label: z.string().optional() }).passthrough() }).passthrough())
+      .array(
+        z
+          .object({
+            percent: z.number().optional(),
+            swapInfo: z.object({ label: z.string().optional() }).passthrough(),
+          })
+          .passthrough(),
+      )
       .optional(),
     errorCode: z.number().optional(),
     errorMessage: z.string().optional(),
@@ -78,7 +85,10 @@ export class BusyError extends Error {
 class Pacer {
   private next = 0;
   private waiting = 0;
-  constructor(private readonly gapMs: number, private readonly maxWaiting: number) {}
+  constructor(
+    private readonly gapMs: number,
+    private readonly maxWaiting: number,
+  ) {}
   async take(): Promise<void> {
     if (this.waiting >= this.maxWaiting) throw new BusyError();
     const now = Date.now();
@@ -123,7 +133,12 @@ export class Jupiter {
     return { ok: res.ok, status: res.status, body };
   }
 
-  async order(p: { inputMint: string; outputMint: string; amount: string; taker?: string }): Promise<OrderResponse | { error: string; status: number }> {
+  async order(p: {
+    inputMint: string;
+    outputMint: string;
+    amount: string;
+    taker?: string;
+  }): Promise<OrderResponse | { error: string; status: number }> {
     const r = await this.getJson('/order', { ...p });
     if (!r.ok) return { error: String((r.body as { error?: string }).error ?? 'No route'), status: r.status };
     return orderResponse.parse(r.body);
@@ -141,9 +156,20 @@ export class Jupiter {
     return executeResponse.parse(await res.json());
   }
 
-  async build(p: { inputMint: string; outputMint: string; amount: string; taker: string; slippageBps?: number | 'rtse' }) {
-    const r = await this.getJson('/build', { ...p, slippageBps: p.slippageBps ?? 'rtse', transactionVersion: '0' });
-    if (!r.ok) return { error: String((r.body as { error?: string }).error ?? 'No route'), status: r.status } as const;
+  async build(p: {
+    inputMint: string;
+    outputMint: string;
+    amount: string;
+    taker: string;
+    slippageBps?: number | 'rtse';
+  }) {
+    const r = await this.getJson('/build', {
+      ...p,
+      slippageBps: p.slippageBps ?? 'rtse',
+      transactionVersion: '0',
+    });
+    if (!r.ok)
+      return { error: String((r.body as { error?: string }).error ?? 'No route'), status: r.status } as const;
     return buildResponse.parse(r.body);
   }
 }

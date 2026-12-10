@@ -16,14 +16,30 @@ export async function refreshBurstMarkets(ctx: Ctx, minute: number): Promise<num
     .where(and(eq(t.bursts.status, 'ended'), gte(t.bursts.endedAt, new Date(now - 24 * 3600_000))));
   const pools = new Set<string>();
   if (active.length) {
-    for (const m of await ctx.db.select().from(t.burstMarkets).where(inArray(t.burstMarkets.burstId, active.map((b) => b.id))))
+    for (const m of await ctx.db
+      .select()
+      .from(t.burstMarkets)
+      .where(
+        inArray(
+          t.burstMarkets.burstId,
+          active.map((b) => b.id),
+        ),
+      ))
       pools.add(m.poolAddress);
   }
   if (recent.length && minute % 5 === 0) {
     for (const m of await ctx.db
       .select()
       .from(t.burstMarkets)
-      .where(and(inArray(t.burstMarkets.burstId, recent.map((b) => b.id)), eq(t.burstMarkets.role, 'original'))))
+      .where(
+        and(
+          inArray(
+            t.burstMarkets.burstId,
+            recent.map((b) => b.id),
+          ),
+          eq(t.burstMarkets.role, 'original'),
+        ),
+      ))
       pools.add(m.poolAddress);
   }
   const list = [...pools];
@@ -57,7 +73,11 @@ export async function refreshBurstMarkets(ctx: Ctx, minute: number): Promise<num
 
 const norm = (s: string | null | undefined) => normalizeName(s ?? '').joined;
 
-async function markTrending(ctx: Ctx, source: 'gt' | 'cg', items: { key: string; name: string | null; symbol: string | null; address: string | null }[]) {
+async function markTrending(
+  ctx: Ctx,
+  source: 'gt' | 'cg',
+  items: { key: string; name: string | null; symbol: string | null; address: string | null }[],
+) {
   const now = new Date(ctx.now());
   for (const it of items) {
     await ctx.db
@@ -72,14 +92,23 @@ async function markTrending(ctx: Ctx, source: 'gt' | 'cg', items: { key: string;
     .from(t.bursts)
     .where(and(isNull(col), gte(t.bursts.detectedAt, new Date(ctx.now() - 24 * 3600_000))));
   for (const b of open) {
-    const members = await ctx.db.select({ a: t.burstMarkets.tokenAddress }).from(t.burstMarkets).where(eq(t.burstMarkets.burstId, b.id));
+    const members = await ctx.db
+      .select({ a: t.burstMarkets.tokenAddress })
+      .from(t.burstMarkets)
+      .where(eq(t.burstMarkets.burstId, b.id));
     const addrs = new Set(members.map((m) => m.a));
     const key = norm(b.label);
     const hit = items.find(
-      (it) => (it.address && addrs.has(it.address)) || (key.length >= 4 && (norm(it.name) === key || norm(it.symbol) === key || norm(it.name).includes(key))),
+      (it) =>
+        (it.address && addrs.has(it.address)) ||
+        (key.length >= 4 &&
+          (norm(it.name) === key || norm(it.symbol) === key || norm(it.name).includes(key))),
     );
     if (!hit) continue;
-    await ctx.db.update(t.bursts).set(source === 'gt' ? { gtTrendingAt: now } : { cgTrendingAt: now }).where(eq(t.bursts.id, b.id));
+    await ctx.db
+      .update(t.bursts)
+      .set(source === 'gt' ? { gtTrendingAt: now } : { cgTrendingAt: now })
+      .where(eq(t.bursts.id, b.id));
     await emit(ctx, 'trending_seen', b.id, { label: b.label, source });
   }
 }
@@ -88,7 +117,12 @@ export async function checkGeckoTerminalTrending(ctx: Ctx): Promise<number> {
   const items: { key: string; name: string | null; symbol: string | null; address: string | null }[] = [];
   for (const page of [1, 2]) {
     for (const { pool, token } of await ctx.cg.trendingPools(page, '5m'))
-      items.push({ key: pool.address, name: token?.name ?? pool.name, symbol: token?.symbol ?? null, address: pool.baseTokenAddress });
+      items.push({
+        key: pool.address,
+        name: token?.name ?? pool.name,
+        symbol: token?.symbol ?? null,
+        address: pool.baseTokenAddress,
+      });
   }
   await markTrending(ctx, 'gt', items);
   return items.length;
@@ -116,8 +150,16 @@ export async function checkNews(ctx: Ctx): Promise<number> {
   for (const b of open) {
     const words = normalizeName(b.label).words.filter((w) => w.length >= 3);
     if (!words.length) continue;
-    if (list.some((n) => { const tw = new Set(normalizeName(n.title ?? '').words); return words.every((w) => tw.has(w)); }))
-      await ctx.db.update(t.bursts).set({ newsAt: new Date(ctx.now()) }).where(eq(t.bursts.id, b.id));
+    if (
+      list.some((n) => {
+        const tw = new Set(normalizeName(n.title ?? '').words);
+        return words.every((w) => tw.has(w));
+      })
+    )
+      await ctx.db
+        .update(t.bursts)
+        .set({ newsAt: new Date(ctx.now()) })
+        .where(eq(t.bursts.id, b.id));
   }
   return list.length;
 }
@@ -129,7 +171,11 @@ const HORIZONS: [string, number][] = [
 ];
 
 /** Graduation base rate: launchpad_new tokens from the same hours that graduated within 24 h. */
-export async function baseRate(ctx: Ctx, from: number, to: number): Promise<{ rate: number | null; n: number }> {
+export async function baseRate(
+  ctx: Ctx,
+  from: number,
+  to: number,
+): Promise<{ rate: number | null; n: number }> {
   const [r] = await rows<{ n: unknown; g: unknown }>(
     ctx.db,
     sql`select count(*) as n, count(*) filter (where graduated_at is not null and graduated_at <= created_at + interval '24 hours') as g
@@ -143,7 +189,12 @@ export async function checkOutcomes(ctx: Ctx): Promise<number> {
   const now = ctx.now();
   let done = 0;
   for (const [h, dt] of HORIZONS) {
-    const due = await rows<{ id: string; original_address: string; detected_at: unknown; gt_trending_at: unknown }>(
+    const due = await rows<{
+      id: string;
+      original_address: string;
+      detected_at: unknown;
+      gt_trending_at: unknown;
+    }>(
       ctx.db,
       sql`select b.id, b.original_address, b.detected_at, b.gt_trending_at from bursts b
           where b.detected_at <= ${new Date(now - dt)} and b.detected_at >= ${new Date(now - dt - 48 * 3600_000)}
@@ -155,9 +206,13 @@ export async function checkOutcomes(ctx: Ctx): Promise<number> {
     for (const d of due) {
       const tok = byAddr.get(d.original_address);
       const det = ms(d.detected_at);
-      const [l] = await ctx.db.select({ g: t.launches.graduatedAt }).from(t.launches).where(eq(t.launches.tokenAddress, d.original_address));
+      const [l] = await ctx.db
+        .select({ g: t.launches.graduatedAt })
+        .from(t.launches)
+        .where(eq(t.launches.tokenAddress, d.original_address));
       const graduated = Boolean(tok?.launchpad?.completed) || (l?.g != null && l.g.getTime() <= det + dt);
-      const br = await baseRate(ctx, det - 3600_000, det + 3600_000);
+      // Base rate from the two hours before detection: by the 24 h check every one of those tokens has had a full day.
+      const br = h === '24h' ? await baseRate(ctx, det - 2 * 3600_000, det) : { rate: null, n: 0 };
       await ctx.db
         .insert(t.burstOutcomes)
         .values({

@@ -17,7 +17,8 @@ const ROUTES: [RegExp, string][] = [
 
 export function fixtureTransport(dir: string): Transport {
   return async (path) => {
-    for (const [re, name] of ROUTES) if (re.test(path)) return JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
+    for (const [re, name] of ROUTES)
+      if (re.test(path)) return JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
     throw new Error(`No fixture for ${path}`);
   };
 }

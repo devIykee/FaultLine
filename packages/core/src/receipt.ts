@@ -92,5 +92,11 @@ export function burstPayload(p: Omit<BurstPayload, 'kind' | 'scoring'>): BurstPa
 }
 
 export function riftPayload(p: Omit<RiftPayload, 'kind' | 'scoring'>): RiftPayload {
-  return { kind: 'rift', ...p, rawPremium: round(p.rawPremium, 6), netOn1000: round(p.netOn1000, 2), scoring: riftScoring };
+  return {
+    kind: 'rift',
+    ...p,
+    rawPremium: round(p.rawPremium, 6),
+    netOn1000: round(p.netOn1000, 2),
+    scoring: riftScoring,
+  };
 }

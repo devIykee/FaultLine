@@ -71,12 +71,23 @@ export function costsOn(i: CostInputs, cfg = streetRateConfig): CostBreakdown {
   const tradingFee = r2(size * (i.tradingFeePct ?? d.tradingFeePct));
   const withdrawal = r2(i.withdrawalUsd ?? d.withdrawalUsd);
   const lamports = d.baseFeeLamports + (i.priorityLamports ?? d.typicalPriorityLamports);
-  const network = Math.max(0.01, Math.ceil(((lamports / 1e9) * i.solPriceUsd) * 100) / 100);
+  const network = Math.max(0.01, Math.ceil((lamports / 1e9) * i.solPriceUsd * 100) / 100);
   let slippage = 0;
   if (i.depthDownUsd && size > cfg.slippage.depthShareTrigger * i.depthDownUsd)
     slippage = r2(size * cfg.slippage.coefficient * (size / i.depthDownUsd));
   const total = r2(swap + spread + tradingFee + withdrawal + network + slippage);
-  return { size, gross, swap, spread, tradingFee, withdrawal, network, slippage, total, net: r2(gross - total) };
+  return {
+    size,
+    gross,
+    swap,
+    spread,
+    tradingFee,
+    withdrawal,
+    network,
+    slippage,
+    total,
+    net: r2(gross - total),
+  };
 }
 
 export interface PremiumResult {
@@ -129,7 +140,8 @@ export function computePremium(
 
 export type MapState = 'thrust1' | 'thrust2' | 'thrust3' | 'normal' | 'neutral';
 export function mapState(rawPremium: number, cfg = streetRateConfig): MapState {
-  if (rawPremium >= cfg.thrustThreshold) return rawPremium >= 0.03 ? 'thrust3' : rawPremium >= 0.01 ? 'thrust2' : 'thrust1';
+  if (rawPremium >= cfg.thrustThreshold)
+    return rawPremium >= 0.03 ? 'thrust3' : rawPremium >= 0.01 ? 'thrust2' : 'thrust1';
   if (rawPremium <= -cfg.thrustThreshold) return 'normal';
   return 'neutral';
 }

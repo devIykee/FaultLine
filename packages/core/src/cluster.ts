@@ -99,12 +99,17 @@ export class ThemeIndex {
   private candidates(n: Normalized): Set<string> {
     const out = new Set<string>();
     for (const w of n.words) for (const id of this.wordIndex.get(w) ?? []) out.add(id);
-    for (const g of ngrams(n.joined, n.cjk ? 2 : 3)) for (const id of this.gramIndex.get(g) ?? []) out.add(id);
+    for (const g of ngrams(n.joined, n.cjk ? 2 : 3))
+      for (const id of this.gramIndex.get(g) ?? []) out.add(id);
     return out;
   }
 
   /** Finds the best active theme for a name, or starts a new one. Returns the theme id. */
-  assign(name: string | null | undefined, symbol: string | null | undefined, at: number): { id: string; isNew: boolean } | null {
+  assign(
+    name: string | null | undefined,
+    symbol: string | null | undefined,
+    at: number,
+  ): { id: string; isNew: boolean } | null {
     const n = normalizeName(name, symbol);
     if (!n.joined) return null;
     const activeSince = at - 24 * 3600_000;

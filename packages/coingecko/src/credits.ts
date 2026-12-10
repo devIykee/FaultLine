@@ -9,8 +9,14 @@ export interface DayUsage {
 
 export class CreditMeter {
   usage: DayUsage;
-  constructor(initial?: DayUsage, private readonly now = () => Date.now()) {
-    this.usage = initial && initial.day === CreditMeter.dayOf(this.now()) ? { ...initial } : CreditMeter.empty(this.now());
+  constructor(
+    initial?: DayUsage,
+    private readonly now = () => Date.now(),
+  ) {
+    this.usage =
+      initial && initial.day === CreditMeter.dayOf(this.now())
+        ? { ...initial }
+        : CreditMeter.empty(this.now());
   }
   static dayOf(ms: number): string {
     return new Date(ms).toISOString().slice(0, 10);

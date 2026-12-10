@@ -1,7 +1,10 @@
 /** Price reaction since detection and the summary sentence for "Where it trades" (B8 step 8b). */
 import { formatPct, formatClock } from './format.js';
 
-export function changeSince(priceAt: number | null | undefined, priceNow: number | null | undefined): number | null {
+export function changeSince(
+  priceAt: number | null | undefined,
+  priceNow: number | null | undefined,
+): number | null {
   if (!priceAt || priceNow == null || priceAt <= 0) return null;
   return priceNow / priceAt - 1;
 }
@@ -47,7 +50,10 @@ export function reactionSummary(detectedAt: number, markets: MarketReaction[], t
     const avg = copies.reduce((s, m) => s + (m.change ?? 0), 0) / copies.length;
     clauses.push(`the copycats are ${dir(avg)} on average`);
   }
-  if (clauses.length) parts.push(`Since Faultline spotted the burst at ${formatClock(detectedAt, tz)}, ${clauses.join(' and ')}.`);
+  if (clauses.length)
+    parts.push(
+      `Since Faultline spotted the burst at ${formatClock(detectedAt, tz)}, ${clauses.join(' and ')}.`,
+    );
   const share = buyerShare(markets);
   if (share != null && markets.length > 1) {
     parts.push(`${shareWords(share)} buyers in the last hour chose the original.`);

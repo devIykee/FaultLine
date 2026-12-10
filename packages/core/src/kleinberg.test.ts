@@ -40,7 +40,7 @@ describe('Kleinberg two-state model', () => {
     per.forEach((n, i) => {
       at[351 + i] = n;
     });
-    const res = detectBursts(...Object.values(stream(at)) as [number[], number[]], p0New);
+    const res = detectBursts(...(Object.values(stream(at)) as [number[], number[]]), p0New);
     expect(res.inBurstNow).toBe(true);
     expect(res.burst!.end - res.burst!.start + 1).toBe(9);
   });

@@ -1,13 +1,28 @@
 /** zod schemas for the CoinGecko responses Faultline depends on, plus parsers into plain records. */
 import { z } from 'zod';
 
-const num = z.union([z.number(), z.string()]).nullable().optional().transform((v) => {
-  if (v == null || v === '') return null;
-  const n = typeof v === 'number' ? v : Number(v);
-  return Number.isFinite(n) ? n : null;
-});
+const num = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v == null || v === '') return null;
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? n : null;
+  });
 const window = <T extends z.ZodTypeAny>(v: T) =>
-  z.object({ m5: v.optional(), m15: v.optional(), m30: v.optional(), h1: v.optional(), h6: v.optional(), h24: v.optional() }).partial().nullable().optional();
+  z
+    .object({
+      m5: v.optional(),
+      m15: v.optional(),
+      m30: v.optional(),
+      h1: v.optional(),
+      h6: v.optional(),
+      h24: v.optional(),
+    })
+    .partial()
+    .nullable()
+    .optional();
 const txWindow = z
   .object({ buys: num, sells: num, buyers: num, sellers: num, unique_traders: num })
   .partial()
@@ -24,7 +39,9 @@ export const launchpadDetails = z
   .nullable()
   .optional();
 
-const rel = z.object({ data: z.object({ id: z.string(), type: z.string().optional() }).nullable() }).optional();
+const rel = z
+  .object({ data: z.object({ id: z.string(), type: z.string().optional() }).nullable() })
+  .optional();
 
 export const poolResource = z.object({
   id: z.string(),
@@ -64,10 +81,15 @@ export const tokenResource = z.object({
     launchpad_details: launchpadDetails,
     last_trade_timestamp: num,
   }),
-  relationships: z.object({ top_pools: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() }).partial().optional(),
+  relationships: z
+    .object({ top_pools: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() })
+    .partial()
+    .optional(),
 });
 
-const included = z.array(z.object({ id: z.string(), type: z.string(), attributes: z.record(z.string(), z.unknown()) })).optional();
+const included = z
+  .array(z.object({ id: z.string(), type: z.string(), attributes: z.record(z.string(), z.unknown()) }))
+  .optional();
 
 export const poolList = z.object({ data: z.array(poolResource), included });
 export const tokenList = z.object({ data: z.array(tokenResource), included });
@@ -89,7 +111,10 @@ export const tokenInfo = z.object({
       holders: z
         .object({
           count: num,
-          distribution_percentage: z.record(z.string(), z.union([z.number(), z.string()])).nullable().optional(),
+          distribution_percentage: z
+            .record(z.string(), z.union([z.number(), z.string()]))
+            .nullable()
+            .optional(),
         })
         .nullable()
         .optional(),
@@ -121,21 +146,29 @@ export const ticker = z.object({
 export const tickers = z.object({ name: z.string().optional(), tickers: z.array(ticker) });
 
 export const exchangeRates = z.object({
-  rates: z.record(z.string(), z.object({ name: z.string(), unit: z.string(), value: z.number(), type: z.string() })),
+  rates: z.record(
+    z.string(),
+    z.object({ name: z.string(), unit: z.string(), value: z.number(), type: z.string() }),
+  ),
 });
 
-export const simplePrice = z.record(z.string(), z.object({ usd: z.number(), last_updated_at: z.number().optional() }));
+export const simplePrice = z.record(
+  z.string(),
+  z.object({ usd: z.number(), last_updated_at: z.number().optional() }),
+);
 
 export const searchTrending = z.object({
   coins: z.array(
     z.object({
-      item: z.object({
-        id: z.string(),
-        name: z.string(),
-        symbol: z.string(),
-        data: z.object({}).passthrough().optional(),
-        platforms: z.record(z.string(), z.string()).optional(),
-      }).passthrough(),
+      item: z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          symbol: z.string(),
+          data: z.object({}).passthrough().optional(),
+          platforms: z.record(z.string(), z.string()).optional(),
+        })
+        .passthrough(),
     }),
   ),
 });
@@ -181,7 +214,10 @@ export interface PoolRecord {
   reserveUsd: number | null;
   lockedLiquidityPct: number | null;
   priceChange: Record<string, number | null>;
-  transactions: Record<string, { buys: number | null; sells: number | null; buyers: number | null; sellers: number | null }>;
+  transactions: Record<
+    string,
+    { buys: number | null; sells: number | null; buyers: number | null; sellers: number | null }
+  >;
   volumeUsd: Record<string, number | null>;
   launchpad: LaunchpadRecord | null;
 }
@@ -210,7 +246,13 @@ export function parsePool(p: z.infer<typeof poolResource>): PoolRecord {
   const a = p.attributes;
   const tx: PoolRecord['transactions'] = {};
   for (const [k, v] of Object.entries(a.transactions ?? {}))
-    if (v) tx[k] = { buys: v.buys ?? null, sells: v.sells ?? null, buyers: v.buyers ?? null, sellers: v.sellers ?? null };
+    if (v)
+      tx[k] = {
+        buys: v.buys ?? null,
+        sells: v.sells ?? null,
+        buyers: v.buyers ?? null,
+        sellers: v.sellers ?? null,
+      };
   const pc: Record<string, number | null> = {};
   for (const [k, v] of Object.entries(a.price_change_percentage ?? {})) pc[k] = v ?? null;
   const vol: Record<string, number | null> = {};
@@ -291,7 +333,14 @@ export function parseTokenInfo(r: z.infer<typeof tokenInfo>): TokenInfoRecord {
     devHoldingPct: a.developer_holding_percentage ?? null,
     mintAuthority: authority(a.mint_authority),
     freezeAuthority: authority(a.freeze_authority),
-    isHoneypot: hp === true || hp === 'yes' || hp === 'true' ? true : hp === false || hp === 'no' || hp === 'false' ? false : hp == null ? null : 'unknown',
+    isHoneypot:
+      hp === true || hp === 'yes' || hp === 'true'
+        ? true
+        : hp === false || hp === 'no' || hp === 'false'
+          ? false
+          : hp == null
+            ? null
+            : 'unknown',
     isNsfw: a.is_nsfw ?? null,
     gtScore: a.gt_score ?? null,
     holdersCount: a.holders?.count ?? null,
@@ -316,7 +365,11 @@ export interface FiatTicker {
   tradeUrl: string | null;
 }
 
-export function parseFiatTickers(r: z.infer<typeof tickers>, coinSymbol: string, fiatCodes: Set<string>): FiatTicker[] {
+export function parseFiatTickers(
+  r: z.infer<typeof tickers>,
+  coinSymbol: string,
+  fiatCodes: Set<string>,
+): FiatTicker[] {
   const out: FiatTicker[] = [];
   for (const t of r.tickers) {
     if (t.base.toUpperCase() !== coinSymbol.toUpperCase()) continue;
@@ -348,6 +401,7 @@ export function fiatRates(r: z.infer<typeof exchangeRates>): Map<string, number>
   const usd = r.rates.usd?.value;
   const out = new Map<string, number>();
   if (!usd) return out;
-  for (const [code, v] of Object.entries(r.rates)) if (v.type === 'fiat') out.set(code.toUpperCase(), v.value / usd);
+  for (const [code, v] of Object.entries(r.rates))
+    if (v.type === 'fiat') out.set(code.toUpperCase(), v.value / usd);
   return out;
 }

@@ -40,11 +40,17 @@ export function burstChecks(i: {
     status: i.gtTrendingAt && i.gtTrendingAt <= t6 ? 'met' : i.now > t6 ? 'missed' : 'pending',
     detail: '',
   };
-  trend.detail = trend.status === 'met' ? 'Trended' : trend.status === 'missed' ? 'Did not trend in time' : 'Not yet';
+  trend.detail =
+    trend.status === 'met' ? 'Trended' : trend.status === 'missed' ? 'Did not trend in time' : 'Not yet';
   return [grad, trend];
 }
 
-export function riftCheck(i: { openedAt: number; closedAt: number | null; now: number; netNow: number | null }): {
+export function riftCheck(i: {
+  openedAt: number;
+  closedAt: number | null;
+  now: number;
+  netNow: number | null;
+}): {
   status: 'open' | 'closed';
   durationMs: number;
   detail: string;
@@ -53,6 +59,8 @@ export function riftCheck(i: { openedAt: number; closedAt: number | null; now: n
   return {
     status: i.closedAt ? 'closed' : 'open',
     durationMs: end - i.openedAt,
-    detail: i.closedAt ? 'Closed after three snapshots under $5 net' : 'Open. Closes after three snapshots in a row under $5 net.',
+    detail: i.closedAt
+      ? 'Closed after three snapshots under $5 net'
+      : 'Open. Closes after three snapshots in a row under $5 net.',
   };
 }
