@@ -1,0 +1,40 @@
+{
+  "name": "faultline",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/web --filter ./apps/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check:fast": "tsc -b && vitest run",
+    "check": "biome check . && pnpm check:fast && pnpm --filter ./apps/web build && pnpm scan:bundle && pnpm scan:secrets",
+    "e2e": "pnpm --filter ./apps/web e2e",
+    "worker:smoke": "pnpm --filter ./apps/worker smoke",
+    "db:generate": "pnpm --filter ./packages/db generate",
+    "db:migrate": "pnpm --filter ./packages/db migrate",
+    "gen:map": "pnpm --filter ./apps/web gen:map",
+    "fonts:fetch": "node scripts/fonts-fetch.mjs",
+    "env:check": "node scripts/env-check.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "scan:bundle": "node scripts/scan-bundle.mjs",
+    "attestor:new": "node --env-file-if-exists=.env.local --import tsx scripts/attestor-new.ts",
+    "fixtures:record": "node --env-file-if-exists=.env.local --import tsx scripts/record-fixtures.ts",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm -s scan:secrets"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^24.0.0",
+    "simple-git-hooks": "^2.14.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

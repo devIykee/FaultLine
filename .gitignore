@@ -12,3 +12,7 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
+
+# Satoshi webfont: the ITF Free Font License forbids redistributing it through a repository
+apps/web/public/fonts/
+*.tsbuildinfo

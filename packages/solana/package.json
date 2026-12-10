@@ -1,0 +1,16 @@
+{
+  "name": "@faultline/solana",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "dependencies": {
+    "@faultline/core": "workspace:*",
+    "@solana-program/memo": "^0.16.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0",
+    "bs58": "^6.0.0",
+    "zod": "^4.6.7"
+  }
+}

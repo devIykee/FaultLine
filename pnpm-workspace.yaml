@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - simple-git-hooks
+  - esbuild
+  - sharp

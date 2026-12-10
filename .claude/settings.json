@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env*)",
+      "Read(!.env.example)",
+      "Bash(git push *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "test -f package.json || exit 0; pnpm -s check:fast 1>&2 || exit 2" }
+        ]
+      }
+    ]
+  }
+}

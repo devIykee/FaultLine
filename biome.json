@@ -1,0 +1,17 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": {
+    "includes": ["**", "!**/node_modules", "!**/.next", "!**/dist", "!design", "!fixtures", "!**/*.json", "!docs", "!apps/web/src/map/*.json", "!**/drizzle", "!**/next-env.d.ts", "!**/public/fonts"]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "recommended": true,
+      "style": { "noNonNullAssertion": "off" },
+      "a11y": { "noSvgWithoutTitle": "off" },
+      "suspicious": { "noArrayIndexKey": "off" }
+    }
+  }
+}
