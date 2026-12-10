@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Launch burst: Goblin Chair</title>
+
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;
+src:url(fonts/archivo-latin-wdth-normal.woff2) format('woff2-variations');
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;
+src:url(fonts/archivo-latin-ext-wdth-normal.woff2) format('woff2-variations');
+unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+</style>
+
+<style>
+body{margin:0;background:#EEF2F3}
+a{color:#1B2A4A}a:hover{color:#00745C}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #00745C;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:11px 12px;border-bottom:1px solid #DCE4E7;text-align:left;font-weight:400}
+.t thead th{font-size:12.5px;font-weight:600;color:#4A5870}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.jr-compact{display:none}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.stats>div{border-left:0 !important;padding:12px 12px 12px 0 !important}.stats dd{font-size:21px !important}.chart-img{height:200px !important}.trace-img{height:130px !important}.jr-full{display:none !important}.jr-compact{display:block}.wrap{padding:0 16px !important}.navlink{padding:0 11px !important;font-size:14px}}
+</style>
+</head>
+<body>
+
+
+<div style="min-height: 100vh; background: #EEF2F3; color: #1B2A4A; font-family: 'Archivo', system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+<div class="wrap" style="max-width: 1440px; margin: 0 auto; padding: 0 32px; box-sizing: border-box">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 18px 0; border-bottom: 1px solid #C6D1D5">
+<a href="home.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none"><svg aria-hidden="true" height="30" viewbox="0 0 30 30" width="30"><path d="M3 17h5l2.5-7 3.5 13 3.5-16 3 10h7.5" fill="none" stroke="#1B2A4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path><path d="M20 3 13 27" stroke="#C8341F" stroke-linecap="round" stroke-width="2.2"></path></svg><span style="font-size: 22px; font-weight: 800; font-stretch: 125%">Faultline</span></a>
+<nav aria-label="Apps" style="display: flex; gap: 4px; padding: 4px; background: #E0E7EA; border-radius: 12px; overflow-x: auto">
+<a class="navlink" href="home.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 9px; color: #33425C; text-decoration: none; white-space: nowrap">Everything</a>
+<a aria-current="page" class="navlink" href="burst.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 9px; background: #F8FAFA; font-weight: 650; text-decoration: none; white-space: nowrap">Seismograph</a>
+<a class="navlink" href="rift.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 9px; color: #33425C; text-decoration: none; white-space: nowrap">Street Rate</a>
+</nav>
+<div style="flex: 1 1 auto"></div>
+<button style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #1B2A4A; color: #F8FAFA; font: inherit; font-weight: 650">Connect wallet</button>
+</header>
+<nav aria-label="Where you are" style="padding: 14px 0 0">
+<ol class="jr-full" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none">
+<li style="padding-top: 6px; border-top: 3px solid #1B2A4A"><a href="home.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 650; text-decoration: none"><span class="num" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #1B2A4A; border-radius: 50%; font-size: 12px; font-weight: 700">1</span>Discover</a><p style="margin: -6px 0 0 30px; font-size: 12.5px; color: #4A5870">Spot what's unusual</p></li>
+<li style="padding-top: 6px; border-top: 3px solid #1B2A4A"><a aria-current="step" href="#investigate" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 750; text-decoration: none"><span class="num" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #1B2A4A; border-radius: 50%; background: #1B2A4A; color: #F8FAFA; font-size: 12px; font-weight: 700">2</span>Investigate</a><p style="margin: -6px 0 0 30px; font-size: 12.5px; color: #4A5870">See what happened</p></li>
+<li style="padding-top: 6px; border-top: 3px solid #1B2A4A"><a href="#connect" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 750; text-decoration: none"><span class="num" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #1B2A4A; border-radius: 50%; background: #1B2A4A; color: #F8FAFA; font-size: 12px; font-weight: 700">3</span>Connect</a><p style="margin: -6px 0 0 30px; font-size: 12.5px; color: #4A5870">Find where it trades</p></li>
+<li style="padding-top: 6px; border-top: 3px solid #C6D1D5"><span style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: #4A5870"><span class="num" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #A9B5B8; border-radius: 50%; font-size: 12px; font-weight: 700">4</span>Evaluate</span><p style="margin: -6px 0 0 30px; font-size: 12.5px; color: #4A5870">Judge the market</p></li>
+<li style="padding-top: 6px; border-top: 3px solid #C6D1D5"><span style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: #4A5870"><span class="num" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #A9B5B8; border-radius: 50%; font-size: 12px; font-weight: 700">5</span>Act</span><p style="margin: -6px 0 0 30px; font-size: 12.5px; color: #4A5870">Trade, watch or set an alert</p></li>
+</ol>
+<div class="jr-compact">
+<p style="margin: 0; font-size: 13px; font-weight: 650">Steps 2 and 3 of 5: investigate, then see where it trades</p>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px"><span style="height: 3px; background: #1B2A4A"></span><span style="height: 3px; background: #1B2A4A"></span><span style="height: 3px; background: #1B2A4A"></span><span style="height: 3px; background: #C6D1D5"></span><span style="height: 3px; background: #C6D1D5"></span></div>
+</div>
+</nav>
+<main style="padding: 10px 0 32px">
+<nav aria-label="Breadcrumb"><ol style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px"><li style="display: inline-flex; align-items: center; gap: 6px"><a href="home.html" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 600">Signals</a><span aria-hidden="true" style="color: #A9B5B8">/</span></li><li aria-current="page" style="color: #4A5870">Goblin Chair</li></ol></nav>
+<section aria-label="What happened" id="investigate">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; margin-top: 4px">
+<div>
+<p style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 650; color: #00745C"><svg aria-hidden="true" height="16" viewbox="0 0 16 16" width="16"><path d="M1 9h3l1.5-4 2.5 8 2-6 1.5 2H15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path></svg>Launch burst, detected 12 minutes ago</p>
+<h1 style="margin: 4px 0 0; font-size: 44px; line-height: 1.1; font-weight: 800; font-stretch: 118%; letter-spacing: -0.015em">Goblin Chair</h1>
+<p style="margin: 8px 0 0; max-width: 58ch; color: #33425C">37 tokens named after the same joke launched on Solana within nine minutes, from 21 different creators. Not on CoinGecko or GeckoTerminal trending yet.</p>
+</div>
+<div style="text-align: right">
+<p class="num" style="margin: 0; font-size: 72px; line-height: 1; font-weight: 800; font-stretch: 125%; color: #00745C">M5.3</p>
+<p style="margin: 6px 0 0 auto; max-width: 36ch; font-size: 13px; color: #4A5870">Size times surprise: how many tokens launched, times how far above this theme's normal share. Each step up is ten times more.</p>
+</div>
+</div>
+<dl class="num stats" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 24px 0 0; border-top: 1px solid #C6D1D5; border-bottom: 1px solid #C6D1D5">
+<div style="padding: 14px 16px 14px 0"><dt style="font-size: 13px; color: #4A5870">Tokens</dt><dd style="margin: 2px 0 0; font-size: 24px; font-weight: 750; font-stretch: 112%">37</dd></div>
+<div style="padding: 14px 16px; border-left: 1px solid #C6D1D5"><dt style="font-size: 13px; color: #4A5870">Launch window</dt><dd style="margin: 2px 0 0; font-size: 24px; font-weight: 750; font-stretch: 112%">9 min</dd></div>
+<div style="padding: 14px 16px; border-left: 1px solid #C6D1D5"><dt style="font-size: 13px; color: #4A5870">Distinct creators</dt><dd style="margin: 2px 0 0; font-size: 24px; font-weight: 750; font-stretch: 112%">21</dd></div>
+<div style="padding: 14px 16px; border-left: 1px solid #C6D1D5"><dt style="font-size: 13px; color: #4A5870">Time to detect</dt><dd style="margin: 2px 0 0; font-size: 24px; font-weight: 750; font-stretch: 112%">1 min 41 s</dd></div>
+</dl>
+<div style="position: relative; margin-top: 24px; height: 262px; border: 1px solid #C6D1D5; border-radius: 10px; overflow: hidden; background-color: #F8FAFA; background-image: linear-gradient(#E1E8EB 1px, transparent 1px), linear-gradient(90deg, #E1E8EB 1px, transparent 1px); background-size: 100% 25px, 5% 100%">
+<img alt="Launch trace for the last 20 minutes, flat until a large burst 13 minutes ago that fades over the next 9 minutes" class="trace-img" src="assets/seismo-quake.svg" style="position: absolute; left: 0; top: 30px; width: 100%; height: auto"/>
+<div style="position: absolute; left: 40.1%; top: 10px; display: flex; flex-direction: column"><span style="font-size: 12.5px; font-weight: 700; color: #00745C; white-space: nowrap">First launch: GOBCHAIR, 17:18</span><span aria-hidden="true" style="width: 1.5px; height: 214px; margin-top: 2px; background: #00745C"></span></div>
+<div style="position: absolute; left: 41.6%; top: 34px; display: flex; flex-direction: column"><span style="font-size: 12.5px; color: #33425C; white-space: nowrap">Detected 17:19:41</span></div>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: #4A5870"><span>20 min ago</span><span>15</span><span>10</span><span>5</span><span>Now</span></div>
+<p class="num" style="margin: 14px 0 0; max-width: 80ch; font-size: 14px; color: #33425C"><b style="color: #1B2A4A">Where it started:</b> GOBCHAIR on Pump.fun at 17:18, from creator 7xKq…3fQa. Copycats followed from 20 other creators within nine minutes.</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 32px; margin-top: 36px">
+<section aria-labelledby="markets-title" id="connect" style="flex: 999 1 560px; min-width: 0">
+<h2 id="markets-title" style="margin: 0; font-size: 21px; font-weight: 750; font-stretch: 112%">Where it trades</h2>
+<p class="num" style="margin: 4px 0 14px; color: #33425C; max-width: 66ch">Since Faultline spotted the burst at 17:19, the original is up 182% and the copycats are down 54% on average. Three in four buyers in the last hour chose the original.</p>
+<div style="overflow-x: auto; background: #F8FAFA; border: 1px solid #C6D1D5; border-radius: 12px">
+<table class="t num">
+<thead><tr><th scope="col" style="width: 30%">Token</th><th scope="col" style="width: 16%">Where</th><th scope="col" style="width: 18%; text-align: right">Since 17:19</th><th scope="col" style="width: 18%; text-align: right">Liquidity</th><th scope="col" style="width: 18%; text-align: right">Buyers / sellers, 1 h</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="market.html" style="font-weight: 700">GOBCHAIR</a> <span style="margin-left: 6px; padding: 2px 7px; border-radius: 5px; background: #D6EEE7; color: #00563F; font-size: 12px; font-weight: 650">Original</span></th><td>Pump.fun</td><td style="text-align: right; font-weight: 700">+182%</td><td style="text-align: right">$84,210</td><td style="text-align: right">1,284 / 611</td></tr>
+<tr><th scope="row">GOBLINCHAIR</th><td>Pump.fun</td><td style="text-align: right">−23%</td><td style="text-align: right">$9,870</td><td style="text-align: right">212 / 240</td></tr>
+<tr><th scope="row">GCHAIR</th><td>Pump.fun</td><td style="text-align: right">−48%</td><td style="text-align: right">$4,120</td><td style="text-align: right">61 / 98</td></tr>
+<tr><th scope="row">CHAIRGOBLIN</th><td>Pump.fun</td><td style="text-align: right">−37%</td><td style="text-align: right">$2,960</td><td style="text-align: right">44 / 57</td></tr>
+<tr><th scope="row">GOBCHAIR2</th><td>Pump.fun</td><td style="text-align: right">−61%</td><td style="text-align: right">$1,180</td><td style="text-align: right">18 / 39</td></tr>
+<tr><th scope="row">BABYGOB</th><td>Pump.fun</td><td style="text-align: right">−52%</td><td style="text-align: right">$860</td><td style="text-align: right">9 / 21</td></tr>
+<tr><th scope="row">31 more copycats</th><td>Pump.fun</td><td style="text-align: right">−55% on average</td><td style="text-align: right">Under $500 each</td><td style="text-align: right"><br/></td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 10px 0 0; font-size: 13px; color: #4A5870">Prices and trades from CoinGecko's on-chain pool data, 17:31.</p>
+</section>
+<aside aria-labelledby="next-title" style="flex: 1 1 360px; min-width: 0; align-self: flex-start; box-sizing: border-box; padding: 22px; background: #F8FAFA; border: 1px solid #C6D1D5; border-radius: 14px">
+<h2 id="next-title" style="margin: 0; font-size: 21px; font-weight: 750; font-stretch: 112%">Next: the original's market</h2>
+<p style="margin: 12px 0 0; font-size: 14px; color: #33425C">Originals reached a DEX 9.20% of the time, against 0.86% for copycats, in a study of 15.2M coins.</p>
+<p style="margin: 8px 0 0; font-size: 14px; color: #33425C">About 69% of Pump.fun tokens stop trading on launch day, in CoinGecko's study of 18.67M tokens.</p>
+<a href="market.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; border-radius: 10px; background: #1B2A4A; color: #F8FAFA; font-size: 16px; font-weight: 700; text-decoration: none">Open the GOBCHAIR market</a>
+<button style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 10px; border: 1.5px solid #1B2A4A; border-radius: 10px; background: transparent; color: #1B2A4A; font: inherit; font-weight: 700"><svg aria-hidden="true" height="14" viewbox="0 0 14 14" width="14"><path d="M3.5 1.5h7v11l-3.5-2.6-3.5 2.6z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"></path></svg>Watch this burst</button>
+<p style="display: flex; align-items: flex-start; gap: 6px; margin: 16px 0 0; font-size: 13px; color: #4A5870"><svg aria-hidden="true" height="14" style="flex: none; margin-top: 3px" viewbox="0 0 14 14" width="14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path></svg><span>Burst recorded on Solana at 17:19:41. <a href="https://explorer.solana.com" style="font-weight: 600">View receipt</a></span></p>
+</aside>
+</div>
+</main>
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 16px 0 28px; border-top: 1px solid #C6D1D5; font-size: 13px; color: #4A5870">
+<a href="https://www.coingecko.com/en/api" style="font-weight: 650">Data by CoinGecko API</a>
+<span>Sample data for this mockup.</span>
+</footer>
+</div>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Secrets: never commit these (leaked keys disqualify the entry)
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+.data/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
