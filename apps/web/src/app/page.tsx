@@ -53,12 +53,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[330px_minmax(0,1fr)] min-[1380px]:grid-cols-[330px_minmax(0,1fr)_352px]">
         <section id="worth" className="flex flex-col gap-4" aria-labelledby="wal">
-          <div className="h2row">
-            <h2 id="wal" className="h2">
-              Worth a look
-            </h2>
-            <span className="text-[12.5px] text-ink-3">Newest first</span>
-          </div>
+          <h2 id="wal" className="section-rule">
+            Worth a look
+          </h2>
           <WorthALook
             items={items}
             emptyText={`No bursts or rifts right now. Launches are flowing at ${formatInt(brief.v.perMinute)} a minute.`}
@@ -145,45 +142,43 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         {panel && (
           <aside className="panel min-[1100px]:col-span-2 min-[1380px]:col-span-1" aria-labelledby="lb">
             <div className="k">Latest burst</div>
-            <h2 id="lb" className="mt-1.5 mb-1 text-[34px] font-light tracking-[-0.03em]">
+            <h2 id="lb" className="mt-1.5 mb-1 text-[26px] font-[560] tracking-[-0.03em]">
               {panel.label}
             </h2>
-            <div className="text-[13px] opacity-85">
+            <div className="text-[13px] text-ink-3">
               Detected <Time ms={panel.detectedAt} mode="datetime" />
             </div>
             {panel.receipt?.status === 'confirmed' ? (
-              <Link href={`/receipts/${panel.id}`} className="mt-3 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-ink">
+              <Link href={`/receipts/${panel.id}`} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">
                 <span className="dot bg-green" />
                 Recorded on Solana
               </Link>
             ) : (
-              <span className="mt-3 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-ink">Recording on Solana</span>
+              <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">Recording on Solana</span>
             )}
-            <div className="hr my-5 grid grid-cols-2 gap-3 !border-t-0 border-b border-white/20 pb-[18px]">
+            <div className="my-5 grid grid-cols-2 gap-3 border-y border-rule py-[18px]">
               <div>
                 <b className="num text-[40px]">{panel.magnitude.toFixed(1)}</b>
-                <sup className="relative top-1 ml-0.5 align-top text-[14px] opacity-80">M</sup>
-                <small className="mt-1.5 block text-[12px] opacity-75">Magnitude</small>
+                <sup className="relative top-1 ml-0.5 align-top text-[14px] text-ink-3">M</sup>
+                <small className="mt-1.5 block text-[12px] text-ink-3">Magnitude</small>
               </div>
               <div>
                 <b className="num text-[40px]">{panel.distinctCreators}</b>
-                <sup className="relative top-1 ml-1 align-top text-[14px] opacity-80">of {panel.tokenCount}</sup>
-                <small className="mt-1.5 block text-[12px] opacity-75">Distinct creators</small>
+                <sup className="relative top-1 ml-1 align-top text-[14px] text-ink-3">of {panel.tokenCount}</sup>
+                <small className="mt-1.5 block text-[12px] text-ink-3">Distinct creators</small>
               </div>
             </div>
             <div className="mb-1.5 flex justify-between text-[13px] font-medium">
               Original against copycats
-              <span className="font-normal opacity-70">
+              <span className="font-normal text-ink-3">
                 Since <Time ms={panel.detectedAt} />
               </span>
             </div>
             {series.filter((p) => p.original != null).length > 1 ? (
               <LineChart
-                dark
                 height={150}
-                color="#fff"
-                area="rgba(255,255,255,.16)"
-                grid="rgba(255,255,255,.18)"
+                color="#111111"
+                area="rgba(17,17,17,.05)"
                 zero
                 points={series.filter((p) => p.original != null).map((p) => ({ t: p.t, v: p.original! }))}
                 compare={{
@@ -198,7 +193,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 ariaLabel="Price change of the original against the copycats' average since detection"
               />
             ) : (
-              <p className="text-[13px] opacity-80">Prices since detection appear after the first pool snapshot.</p>
+              <p className="text-[13px] text-ink-3">Prices since detection appear after the first pool snapshot.</p>
             )}
             <div className="mt-[18px] mb-5 flex gap-2.5">
               <Link className="btn btn-dark h-12 flex-1" href={`/seismograph/${panel.id}`}>
@@ -208,20 +203,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 icon
                 item={{ key: `burst:${panel.id}`, label: panel.label, href: `/seismograph/${panel.id}` }}
                 label="Watch this burst"
-                className="grid h-12 w-12 place-items-center rounded-full bg-ink"
+                className="icon-btn !h-12 !w-12"
               />
             </div>
             {themeBand && (
               <div className="hr pt-4">
                 <div className="mb-1.5 flex justify-between text-[13px] font-medium">
                   Launches in this theme
-                  <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11.5px] font-medium text-coral-ink">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-[560] text-coral-ink">
                     <span className="dot bg-coral" />
                     Burst window
                   </span>
                 </div>
                 <ThemeBars counts={themeBand.counts} />
-                <div className="mt-2 flex justify-between text-[13px] opacity-80">
+                <div className="mt-2 flex justify-between text-[13px] text-ink-3">
                   <Time ms={themeBand.start} />
                   <Time ms={themeBand.end} />
                 </div>
@@ -234,7 +229,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   );
 }
 
-/** Small white bar chart of a theme's launches, 1-minute groups, for the sage panel. */
+/** Small bar chart of a theme's launches, 1-minute groups, for the latest-burst panel. */
 function ThemeBars({ counts }: { counts: number[] }) {
   const groups: number[] = [];
   for (let i = 0; i < counts.length; i += 6) groups.push(counts.slice(i, i + 6).reduce((s, c) => s + c, 0));
@@ -244,7 +239,7 @@ function ThemeBars({ counts }: { counts: number[] }) {
     <svg viewBox="0 0 308 92" width="100%" aria-hidden="true">
       {groups.map((g, i) => {
         const h = 4 + (g / max) * 80;
-        return <rect key={i} x={i * w + w * 0.2} y={90 - h} width={Math.max(2, w * 0.6)} height={h} rx="2" fill={g > 0 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.35)'} />;
+        return <rect key={i} x={i * w + w * 0.2} y={90 - h} width={Math.max(2, w * 0.6)} height={h} rx="2" fill={g > 0 ? '#E5603A' : '#D4D4CF'} />;
       })}
     </svg>
   );

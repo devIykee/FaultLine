@@ -128,8 +128,8 @@ export default async function RiftPage({ params, searchParams }: Props) {
               <LineChart
                 points={pts}
                 height={240}
-                color="#C4573A"
-                area="rgba(196,87,58,.10)"
+                color="#E5603A"
+                area="rgba(229,96,58,.08)"
                 zero
                 compare={costPct != null ? { value: costPct, label: 'Costs at the best exchange' } : undefined}
                 tag={`${formatPct(p.rawPremium, { sign: true, digits: 1 })} now`}
@@ -203,7 +203,7 @@ export default async function RiftPage({ params, searchParams }: Props) {
           <p className="callout mt-4">{CAUTION}</p>
           <div className="hr mt-6 pt-5">
             <div className="k">Next</div>
-            <h2 id="next" className="mt-1 text-[26px] font-light tracking-[-0.02em]">
+            <h2 id="next" className="mt-1 text-[20px] font-[560] tracking-[-0.02em]">
               The exchange that leaves the most
             </h2>
             {best && exHref ? (
@@ -223,7 +223,7 @@ export default async function RiftPage({ params, searchParams }: Props) {
             <WatchButton
               item={{ key: `rift:${coin}:${p.fiat}`, label: `${c.country}, ${sym}`, href: `/street-rate/${p.fiat.toLowerCase()}${q}` }}
               label={open ? 'Watch this rift' : 'Watch this currency'}
-              className="btn mt-2.5 h-12 w-full border border-white/40 bg-white/10 text-white"
+              className="btn btn-ghost mt-2.5 h-11 w-full"
             />
           </div>
           {p.rift && (

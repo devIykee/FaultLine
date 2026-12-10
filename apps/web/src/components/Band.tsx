@@ -106,21 +106,21 @@ export function Band({
                   width={barW.toFixed(2)}
                   height={h.toFixed(1)}
                   rx={Math.min(1.6, barW / 2)}
-                  fill={inBurst(t) && c > 0 ? '#3E6B57' : '#C8D0CB'}
+                  fill={inBurst(t) && c > 0 ? '#1F9D5C' : '#D4D4CF'}
                 />
               );
             })}
           </g>
           {flags.map((f) => (
-            <line key={f.id} x1={f.x} x2={f.x} y1={top - 6} y2={height - 18} stroke="#3E6B57" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+            <line key={f.id} x1={f.x} x2={f.x} y1={top - 6} y2={height - 18} stroke="#1F9D5C" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
           ))}
-          <line x1={W - step / 2} x2={W - step / 2} y1={top} y2={height} stroke="#D9603B" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          <line x1={W - step / 2} x2={W - step / 2} y1={top} y2={height} stroke="#E5603A" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
         {flags.map((f) => (
           <a
             key={f.id}
             href={`/seismograph/${f.id}`}
-            className="absolute top-0 inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#DCE5DF] bg-white/90 px-2.5 text-[11.5px] font-medium whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(0,0,0,.05)] backdrop-blur"
+            className="absolute top-0 inline-flex h-[26px] items-center gap-1.5 rounded-md border border-[#E9E9E6] bg-white px-2.5 text-[11.5px] font-medium whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(0,0,0,.05)] backdrop-blur"
             style={{ left: pct(f.x), transform: f.x > W - labelWidth(f.label) ? 'translateX(-100%)' : 'translateX(-8px)' }}
             aria-label={`${f.label}, see the burst`}
           >

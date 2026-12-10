@@ -13,6 +13,8 @@ export function formatPct(x: number, o: { sign?: boolean; digits?: number } = {}
 export function formatUsd(x: number, o: { sign?: boolean; digits?: number } = {}): string {
   const digits = o.digits ?? 2;
   const body = `$${Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+  // An amount that rounds to zero carries no sign ("$0.00", not "+$0.00").
+  if (Math.round(Math.abs(x) * 10 ** digits) === 0) return body;
   if (o.sign) return `${x < 0 ? MINUS : '+'}${body}`;
   return x < 0 ? `${MINUS}${body}` : body;
 }

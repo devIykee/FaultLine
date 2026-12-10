@@ -34,7 +34,7 @@ export function JourneyBar({ current, links = {} }: JourneyProps) {
           const body = (
             <>
               <i
-                className={`grid h-6 w-6 place-items-center rounded-full border text-[11.5px] font-semibold not-italic ${isNow ? 'border-ink bg-ink text-white' : done ? 'border-ink-3 bg-white text-ink' : 'border-rule bg-white'}`}
+                className={`grid h-6 w-6 place-items-center rounded-md border text-[11.5px] font-semibold not-italic ${isNow ? 'border-ink bg-ink text-white' : done ? 'border-ink-3 bg-white text-ink' : 'border-rule bg-white'}`}
               >
                 {s.n}
               </i>
@@ -42,7 +42,7 @@ export function JourneyBar({ current, links = {} }: JourneyProps) {
               <span className="sr-only">: {s.hint}{isNow ? ' (current step)' : done ? ' (done)' : ''}</span>
             </>
           );
-          const cls = `flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-[13px] ${isNow ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,.05)]' : done ? 'text-ink-2' : 'text-ink-3'}`;
+          const cls = `flex h-9 items-center gap-2 rounded-[10px] border pr-3 pl-1.5 text-[13px] ${isNow ? 'border-rule bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(17,17,17,.04)]' : 'border-transparent'} ${isNow ? '' : done ? 'text-ink-2' : 'text-ink-3'}`;
           return (
             <li key={s.n} className="flex items-center gap-1" aria-current={isNow ? 'step' : undefined}>
               {i > 0 && <span className="h-px w-3.5 bg-rule" aria-hidden="true" />}

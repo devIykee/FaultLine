@@ -127,8 +127,8 @@ export default async function ExchangePage({ params, searchParams }: Props) {
               <LineChart
                 points={gapPts}
                 height={220}
-                color="#C4573A"
-                area="rgba(196,87,58,.10)"
+                color="#E5603A"
+                area="rgba(229,96,58,.08)"
                 zero
                 compare={{ value: costPct, label: 'Costs on $1,000' }}
                 tag={`${formatPct(v.rawPremium, { sign: true, digits: 1 })} now`}
@@ -157,21 +157,37 @@ export default async function ExchangePage({ params, searchParams }: Props) {
                     <td>Gap of {formatPct(v.rawPremium, { sign: false, digits: 1 })}</td>
                     <td className="r font-medium">{formatUsd(k.gross, { sign: true, digits: 2 })}</td>
                   </tr>
-                  {costRows.map(([label, note, amt]) => (
-                    <tr key={label}>
-                      <td>
-                        {label}
-                        <span className="block text-[12px] text-ink-3">{note}</span>
-                      </td>
-                      <td className="r">{formatUsd(-amt, { sign: true, digits: 2 })}</td>
-                    </tr>
-                  ))}
+                  <tr>
+                    <td>Every cost together</td>
+                    <td className="r">{formatUsd(-k.total, { sign: true, digits: 2 })}</td>
+                  </tr>
                   <tr>
                     <td className="font-medium">Net</td>
                     <td className="r font-medium">{formatUsd(k.net, { sign: true, digits: 2 })}</td>
                   </tr>
                 </tbody>
               </table>
+              <details className="reveal mt-2 border-t border-rule pt-3">
+                <summary className="text-[13px] font-[560] text-ink-2 hover:text-ink">
+                  <svg className="chev mr-1.5 align-[-1px]" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                    <path d="M3.5 2 6.5 5l-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  See each cost
+                </summary>
+                <table className="tbl mt-2">
+                  <tbody>
+                    {costRows.map(([label, note, amt]) => (
+                      <tr key={label}>
+                        <td>
+                          {label}
+                          <span className="block text-[12px] text-ink-3">{note}</span>
+                        </td>
+                        <td className="r">{formatUsd(-amt, { sign: true, digits: 2 })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
             </section>
             <section className="card px-[22px] py-5" aria-labelledby="route">
               <h2 id="route" className="h2">

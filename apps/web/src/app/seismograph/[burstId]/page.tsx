@@ -196,7 +196,7 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
 
         <aside className="panel" aria-labelledby="next">
           <div className="k">Next</div>
-          <h2 id="next" className="mt-1 text-[26px] font-light tracking-[-0.02em]">
+          <h2 id="next" className="mt-1 text-[20px] font-[560] tracking-[-0.02em]">
             The original's market
           </h2>
           <ul className="mt-4 flex flex-col gap-3 text-[13.5px] opacity-95">
@@ -215,7 +215,7 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
           <WatchButton
             item={{ key: `burst:${b.id}`, label: b.label, href: `/seismograph/${b.id}` }}
             label="Watch this burst"
-            className="btn mt-2.5 h-12 w-full border border-white/40 bg-white/10 text-white"
+            className="btn btn-ghost mt-2.5 h-11 w-full"
           />
           <div className="hr mt-6 pt-4">
             <ReceiptNote receipt={b.receipt} what="Burst" light />

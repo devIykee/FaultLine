@@ -14,7 +14,7 @@ Last updated: 10 Dec 2026 (Lagos time).
 
 ## Changes from the brief
 
-- The look is direction B (`design/direction-b/`): soft sage canvas, frosted cards, light numerals, Satoshi from Fontshare. The Satoshi licence does not allow the font files in a repository, so `pnpm fonts:fetch` downloads them into the gitignored `apps/web/public/fonts/` (the Railway build runs it).
+- The look is direction C (`design/direction-c/`), which replaced direction B on Iyke's request: Benji Taylor's "Family Values" and the Trackline dashboard as references. No pills, flat off-white canvas, hairline white cards, medium-weight Satoshi, and trays with in-place motion for short steps (swap review, alert set, results). The Satoshi licence does not allow the font files in a repository, so `pnpm fonts:fetch` downloads them into the gitignored `apps/web/public/fonts/` (the Railway build runs it).
 - Jupiter `/execute` is called once with no re-send (see API-NOTES question 5).
 
 ## Phase notes
@@ -30,6 +30,13 @@ Last updated: 10 Dec 2026 (Lagos time).
 - `pnpm attestor:new` tested in a scratch folder: writes the secret into `.env.local` without printing it and prints the public address; a second run leaves it alone.
 - Railway config: `apps/web/railway.json`, `apps/worker/railway.json`.
 
+### Phase 3: pages built, e2e and live run still to do
+- Every B12 page exists and renders in fixture mode: home, Seismograph list, burst, token market, Street Rate list, rift, exchange market, track record, receipt, about, not found, and a setup notice when `DATABASE_URL` is missing. Every B11 API route exists except the Blinks (P1).
+- The web app builds with webpack (`next build --webpack`). Turbopack can't resolve the workspace packages' `.js` import specifiers to their `.ts` sources.
+- Swap flow in code: order, review tray, wallet signing (`modifyAndSignTransactions` or `signTransactions`), execute, result tray. A real Jupiter quote came back in fixture mode; signing needs a wallet in a browser.
+- Receipt verify reads the memo from the chain; sample receipts answer "sample".
+- Still to do: CSP with nonces, Playwright e2e with screenshots, OG images and Blinks (P1), a review of this phase by a subagent.
+
 ## B19 definition of done
 
 - [ ] 1. `pnpm check` exits 0
@@ -37,7 +44,7 @@ Last updated: 10 Dec 2026 (Lagos time).
 - [ ] 3. `pnpm worker:smoke` ran 10 minutes against the live APIs (needs keys: to-do 2)
 - [x] 4. B0 open questions answered in `docs/API-NOTES.md`
 - [ ] 5. Pages exist and work on live data and in fixture mode
-- [ ] 6. Swap flow end to end in code
+- [x] 6. Swap flow end to end in code (wallet signing untested without a browser wallet)
 - [ ] 7. Receipts for every published burst and rift, verifying against the stored payload
 - [ ] 8. "Data by CoinGecko API" on every page with CoinGecko data
 - [ ] 9. No secrets in the repo or the client bundle

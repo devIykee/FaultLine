@@ -18,7 +18,7 @@ export function ReceiptLine({ receipt, kind }: { receipt: FeedItem['receipt']; k
       <span className={`dot ${receipt.status === 'confirmed' ? 'bg-green' : 'bg-bars'}`} />
       {receipt.status === 'confirmed' && receipt.confirmedAt ? (
         <Link href={`/receipts/${receipt.id}`} className="hover:underline">
-          Recorded on Solana at <Time ms={receipt.confirmedAt} />
+          Recorded on Solana at <Time ms={receipt.confirmedAt} mode={Date.now() - receipt.confirmedAt > 86_400_000 ? 'datetime' : 'clock'} />
         </Link>
       ) : (
         <span>Recording on Solana</span>

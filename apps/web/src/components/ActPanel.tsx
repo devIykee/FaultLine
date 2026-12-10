@@ -1,6 +1,7 @@
 'use client';
 import { type ReactNode, useEffect, useState } from 'react';
 import { type AlertRule, readAlerts, saveAlerts } from '@/lib/alerts';
+import { AutoHeight, CheckDraw, Tray } from './Tray';
 import { WatchPanel } from './Watch';
 
 type Tab = 'first' | 'watch' | 'alert';
@@ -27,10 +28,10 @@ export function ActPanel({
   ];
   return (
     <aside id="act" className="panel" aria-labelledby="act-h">
-      <h2 id="act-h" className="text-[22px] font-light tracking-[-0.02em]">
+      <h2 id="act-h" className="text-[17px] font-[560] tracking-[-0.01em]">
         What you can do
       </h2>
-      <div role="tablist" aria-label="What you can do" className="mt-4 grid grid-cols-3 rounded-full bg-white/15 p-1">
+      <div role="tablist" aria-label="What you can do" className="mt-4 grid grid-cols-3 gap-0.5 rounded-xl border border-rule bg-fill p-1">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -40,7 +41,7 @@ export function ActPanel({
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
-            className={`min-h-[38px] rounded-full text-[13.5px] font-medium ${tab === id ? 'bg-white text-ink' : 'text-white'}`}
+            className={`min-h-[36px] rounded-[9px] text-[13.5px] font-[560] ${tab === id ? 'bg-white text-ink shadow-[0_1px_2px_rgba(17,17,17,.06)]' : 'text-ink-3 hover:text-ink'}`}
             onClick={() => setTab(id)}
             onKeyDown={(e) => {
               const i = tabs.findIndex(([t]) => t === tab);
@@ -55,11 +56,13 @@ export function ActPanel({
           </button>
         ))}
       </div>
-      <div className="mt-5" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'first' && first}
-        {tab === 'watch' && <WatchPanel item={watch} />}
-        {tab === 'alert' && <AlertPanel {...alerts} />}
-      </div>
+      <AutoHeight className="mt-5">
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'first' && first}
+          {tab === 'watch' && <WatchPanel item={watch} />}
+          {tab === 'alert' && <AlertPanel {...alerts} />}
+        </div>
+      </AutoHeight>
       {footer && <div className="hr mt-6 pt-4">{footer}</div>}
     </aside>
   );
@@ -67,7 +70,7 @@ export function ActPanel({
 
 function AlertPanel({ choices, source, base }: { choices: { kind: AlertRule['kind']; label: string }[]; source: string; base: number | null }) {
   const [kind, setKind] = useState(choices[0]!.kind);
-  const [msg, setMsg] = useState('');
+  const [set, setSet] = useState<string | null>(null);
   const [perm, setPerm] = useState<string>('default');
   useEffect(() => setPerm(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission), []);
   return (
@@ -79,27 +82,37 @@ function AlertPanel({ choices, source, base }: { choices: { kind: AlertRule['kin
         const list = readAlerts().filter((a) => !(a.source === source && a.kind === kind));
         list.push({ id: `${Date.now()}`, kind, label: choice.label, source, base, createdAt: Date.now() });
         saveAlerts(list);
-        setMsg(`Alert set: ${choice.label.toLowerCase()}. Alerts work while Faultline is open in this browser.`);
+        setSet(choice.label);
       }}
     >
+      {set ? (
+        <Tray title="Alert set" tone="ok" onIcon={() => setSet(null)}>
+          <div role="status" className="flex items-center gap-3">
+            <CheckDraw size={30} />
+            <p className="text-[13.5px] text-ink-2">
+              Alert set: {set.toLowerCase()}. Alerts work while Faultline is open in this browser.
+            </p>
+          </div>
+          {perm === 'denied' && <p className="mt-3 text-[12.5px] text-ink-3">Notifications are blocked for this site, so the alert will show inside the page instead.</p>}
+        </Tray>
+      ) : (
+        <>
       <fieldset>
-        <legend className="text-[13.5px] opacity-90">Tell me when</legend>
+        <legend className="text-[13.5px] text-ink-2">Tell me when</legend>
         <div className="mt-3 flex flex-col gap-2">
           {choices.map((c) => (
-            <label key={c.kind} className="flex min-h-[42px] cursor-pointer items-center gap-3 rounded-full bg-white/12 px-4 text-[13.5px]">
-              <input type="radio" name="alert" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} className="accent-white" />
+            <label key={c.kind} className="flex min-h-[42px] cursor-pointer items-center gap-3 rounded-[10px] border border-rule px-3.5 text-[13.5px] has-[:checked]:border-ink">
+              <input type="radio" name="alert" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} className="accent-[#111]" />
               {c.label}
             </label>
           ))}
         </div>
       </fieldset>
-      <button type="submit" className="btn btn-dark mt-4 h-12 w-full">
+      <button type="submit" className="btn btn-dark mt-4 h-11 w-full">
         Create alert
       </button>
-      {perm === 'denied' && <p className="mt-2 text-[12.5px] opacity-85">Notifications are blocked for this site, so the alert will show inside the page instead.</p>}
-      <p className="mt-3 text-[13px]" role="status">
-        {msg}
-      </p>
+        </>
+      )}
     </form>
   );
 }

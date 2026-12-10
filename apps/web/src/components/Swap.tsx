@@ -2,6 +2,7 @@
 import { getBase64EncodedWireTransaction, getBase64Encoder, getTransactionDecoder, type Transaction } from '@solana/kit';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { useState } from 'react';
+import { AutoHeight, CheckDraw, MorphText, Spinner, Tray } from './Tray';
 import { NoWallet, useWalletClient } from './Wallet';
 
 interface Quote {
@@ -37,7 +38,7 @@ export function Swap({
   defaultSol = 0.1,
   cta = 'Review swap',
   note,
-  dark = true,
+  dark = false,
 }: {
   outputMint: string;
   outputSymbol: string;
@@ -93,7 +94,7 @@ function Form({
 }) {
   const sol = Number(amount);
   const valid = Number.isFinite(sol) && sol > 0 && sol <= 5;
-  const box = dark ? 'bg-white/12 border-white/30 text-white placeholder:text-white/60' : 'bg-white border-rule';
+  const box = dark ? 'bg-ink text-white border-ink' : 'bg-white border-rule';
 
   async function review() {
     setStep({ s: 'quoting' });
@@ -138,100 +139,118 @@ function Form({
     }
   }
 
-  if (step.s === 'done')
-    return (
-      <div role="status">
-        <p className="text-[15px] font-medium">Swap done.</p>
-        {step.explorer && (
-          <a className="link mt-1 inline-block text-[13.5px]" href={step.explorer} target="_blank" rel="noreferrer">
-            See it on Solscan
-          </a>
-        )}
-        <button type="button" className="btn btn-dark mt-4 h-12 w-full" onClick={() => setStep({ s: 'idle' })}>
-          Start a new swap
-        </button>
-      </div>
-    );
-
   const q = step.s === 'review' || step.s === 'signing' || step.s === 'sending' ? step.q : null;
+  const back = () => setStep({ s: 'idle' });
+  const busy = step.s === 'quoting' || step.s === 'signing' || step.s === 'sending';
+  const label =
+    step.s === 'quoting' ? 'Getting a quote' : step.s === 'signing' ? 'Waiting for your wallet' : step.s === 'sending' ? 'Sending' : q ? 'Confirm in wallet' : cta;
+
   return (
-    <div>
-      <label className="block text-[12.5px] opacity-85" htmlFor="pay">
-        You pay
-      </label>
-      <div className={`mt-1.5 flex h-12 items-center rounded-full border px-4 ${box}`}>
-        <input
-          id="pay"
-          inputMode="decimal"
-          className="w-full bg-transparent text-[18px] outline-none"
-          value={amount}
-          onChange={(e) => {
-            setAmount(e.target.value.replace(/[^0-9.]/g, ''));
-            if (step.s !== 'idle') setStep({ s: 'idle' });
-          }}
-          aria-describedby="pay-help"
-        />
-        <span className="ml-2 font-medium">SOL</span>
-      </div>
-      <p id="pay-help" className="mt-1.5 text-[12px] opacity-75">
-        Up to 5 SOL.
-      </p>
-      {q ? (
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13.5px]">
-          <dt className="opacity-75">You get at least</dt>
-          <dd className="text-right font-medium">
-            {fmtAmount(q.minOut, q.outDecimals)} {outputSymbol}
-          </dd>
-          <dt className="opacity-75">Price impact</dt>
-          <dd className="text-right">{q.priceImpactPct == null ? 'Not given' : `about ${q.priceImpactPct.toFixed(1)}%`}</dd>
-          <dt className="opacity-75">Fees</dt>
-          <dd className="text-right">{q.feeBps != null ? `${(q.feeBps / 100).toFixed(2)}% Jupiter fee` : 'Included in the quote'}, plus a network fee</dd>
-          <dt className="opacity-75">Route</dt>
-          <dd className="text-right">
-            {q.route}, {q.hops === 1 ? 'one hop' : `${q.hops} hops`}
-          </dd>
-        </dl>
-      ) : (
-        note && <p className="mt-3 text-[13px] opacity-85">{note}</p>
-      )}
-      {warnings.length > 0 && (
-        <p className="mt-3 rounded-2xl bg-white/90 px-3.5 py-2.5 text-[12.5px] text-coral-ink">
-          {warnings.length} safety warning{warnings.length === 1 ? '' : 's'}: {warnings.join('; ')}.
-        </p>
-      )}
-      {step.s === 'error' && (
-        <p className="mt-3 text-[13px]" role="alert">
-          {step.msg}{' '}
-          {step.noRoute && (
-            <a className="link" href="https://jup.ag" target="_blank" rel="noreferrer">
-              Open Jupiter
-            </a>
-          )}
-        </p>
-      )}
-      {q ? (
-        taker && signer && q.transaction ? (
-          <button type="button" className="btn btn-dark mt-4 h-12 w-full" disabled={step.s !== 'review'} onClick={() => confirm(q)}>
-            {step.s === 'signing' ? 'Waiting for your wallet' : step.s === 'sending' ? 'Sending' : 'Confirm in wallet'}
-          </button>
-        ) : (
-          <div className={`mt-4 rounded-2xl p-3.5 ${dark ? 'bg-white text-ink' : 'border border-rule bg-white'}`}>
-            <p className="text-[13px]">Connect a wallet to confirm this swap.</p>
-            <div className="mt-2">
-              <NoWalletOrConnect />
-            </div>
+    <AutoHeight>
+      {step.s === 'done' ? (
+        <Tray title="Swap sent" tone="ok" onIcon={back}>
+          <div role="status" className="flex items-center gap-3">
+            <CheckDraw />
+            <p className="text-[13.5px] text-ink-2">
+              Your {outputSymbol} is on its way to your wallet.{' '}
+              {step.explorer && (
+                <a className="link text-ink" href={step.explorer} target="_blank" rel="noreferrer">
+                  See it on Solscan
+                </a>
+              )}
+            </p>
           </div>
-        )
+          <button type="button" className="btn btn-ghost mt-4 h-11 w-full" onClick={back}>
+            Start a new swap
+          </button>
+        </Tray>
+      ) : step.s === 'error' ? (
+        <Tray title={step.noRoute ? 'No route yet' : "Couldn't swap"} tone="warn" icon="back" onIcon={back}>
+          <p className="text-[13.5px] text-ink-2" role="alert">
+            {step.msg}{' '}
+            {step.noRoute && (
+              <a className="link text-ink" href="https://jup.ag" target="_blank" rel="noreferrer">
+                Open Jupiter
+              </a>
+            )}
+          </p>
+          <button type="button" className="btn btn-ghost mt-4 h-11 w-full" onClick={back}>
+            Try again
+          </button>
+        </Tray>
+      ) : q ? (
+        <Tray title="Review swap" onIcon={busy ? undefined : back}>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13.5px]">
+            <dt className="text-ink-3">You pay</dt>
+            <dd className="text-right font-[560]">{amount} SOL</dd>
+            <dt className="text-ink-3">You get at least</dt>
+            <dd className="text-right font-[560]">
+              {fmtAmount(q.minOut, q.outDecimals)} {outputSymbol}
+            </dd>
+            <dt className="text-ink-3">Price impact</dt>
+            <dd className="text-right">{q.priceImpactPct == null ? 'Not given' : `about ${q.priceImpactPct.toFixed(1)}%`}</dd>
+            <dt className="text-ink-3">Fees</dt>
+            <dd className="text-right">{q.feeBps != null ? `${(q.feeBps / 100).toFixed(2)}% Jupiter fee` : 'In the quote'}, plus a network fee</dd>
+            <dt className="text-ink-3">Route</dt>
+            <dd className="text-right">
+              {q.route}, {q.hops === 1 ? 'one hop' : `${q.hops} hops`}
+            </dd>
+          </dl>
+          {warnings.length > 0 && (
+            <p className="callout mt-3 !text-[12.5px]">
+              {warnings.length} safety warning{warnings.length === 1 ? '' : 's'}: {warnings.join('; ')}.
+            </p>
+          )}
+          {taker && signer && q.transaction ? (
+            <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
+              <button type="button" className="btn btn-ghost h-11" onClick={back} disabled={busy}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-dark h-11" disabled={step.s !== 'review'} onClick={() => confirm(q)}>
+                {busy && <Spinner />}
+                <MorphText text={label} />
+              </button>
+            </div>
+          ) : (
+            <p className="mt-4 rounded-[10px] bg-fill p-3 text-[13px] text-ink-2">
+              Connect a wallet with “Connect wallet” at the top of the page to confirm this swap.
+            </p>
+          )}
+        </Tray>
       ) : (
-        <button type="button" className="btn btn-dark mt-4 h-12 w-full" disabled={!valid || step.s === 'quoting'} onClick={review}>
-          {step.s === 'quoting' ? 'Getting a quote' : cta}
-        </button>
+        <div>
+          <label className="block text-[12.5px] text-ink-3" htmlFor="pay">
+            You pay
+          </label>
+          <div className={`mt-1.5 flex h-12 items-center rounded-xl border px-4 focus-within:border-ink ${box}`}>
+            <input
+              id="pay"
+              inputMode="decimal"
+              className="w-full bg-transparent text-[18px] font-[500] outline-none"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+              aria-describedby="pay-help"
+              aria-invalid={!valid}
+            />
+            <span className="ml-2 font-[560] text-ink-3">SOL</span>
+          </div>
+          <p id="pay-help" className={`mt-1.5 text-[12px] ${sol > 5 ? 'text-coral-ink' : 'text-ink-3'}`}>
+            {sol > 5 ? 'Faultline caps a swap at 5 SOL. Start smaller.' : 'Up to 5 SOL.'}
+          </p>
+          {note && <p className="mt-3 text-[13px] text-ink-2">{note}</p>}
+          {warnings.length > 0 && (
+            <p className="callout mt-3 !text-[12.5px]">
+              {warnings.length} safety warning{warnings.length === 1 ? '' : 's'}: {warnings.join('; ')}.
+            </p>
+          )}
+          <button type="button" className="btn btn-dark mt-4 h-11 w-full" disabled={!valid || busy} onClick={review}>
+            {busy && <Spinner />}
+            <MorphText text={label} />
+          </button>
+        </div>
       )}
-    </div>
+    </AutoHeight>
   );
 }
 
-function NoWalletOrConnect() {
-  return <p className="text-[12.5px] text-ink-2">Use “Connect wallet” at the top of the page. If nothing is listed there:</p>;
-}
 export { NoWallet };

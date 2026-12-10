@@ -5,7 +5,7 @@ import paths from '@/map/paths.json';
 import { currency } from '@/lib/currencies';
 import type { CurrencyRow } from '@/server/queries';
 
-const FILL: Record<string, string> = { thrust3: '#D9603B', thrust2: '#E88E6E', thrust1: '#F1B9A4', normal: '#8DB0D3' };
+const FILL: Record<string, string> = { thrust3: '#E5603A', thrust2: '#EE9070', thrust1: '#F6C2AE', normal: '#9CC0EE' };
 const A = anchors as Record<string, { x: number; y: number }>;
 const P = paths as { width: number; height: number; top: number; graticule: string; land: string; countries: Record<string, string> };
 
@@ -61,12 +61,12 @@ export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[
       <desc id="map-d">
         {withMap.length} currencies with a price for this coin. Coral countries cost more locally, blue cost less. The table lists every value with its sign.
       </desc>
-      <path d={P.graticule} fill="none" stroke="#D3DCD7" strokeWidth=".5" strokeDasharray="1 3" />
-      <path d={P.land} fill="#D9E1DC" stroke="#F6F8F7" strokeWidth=".6" />
+      <path d={P.graticule} fill="none" stroke="#E2E2DE" strokeWidth=".5" strokeDasharray="1 3" />
+      <path d={P.land} fill="#E4E4E0" stroke="#FFFFFF" strokeWidth=".6" />
       {Object.entries(P.countries).map(([id, d]) => {
         const r = withMap.find((x) => currency(x.fiat).mapId === id);
-        const fill = r ? (FILL[r.state] ?? '#D9E1DC') : '#D9E1DC';
-        const el = <path d={d} fill={fill} stroke="#F6F8F7" strokeWidth=".6" opacity={r && FILL[r.state] ? 0.9 : 1} />;
+        const fill = r ? (FILL[r.state] ?? '#E4E4E0') : '#E4E4E0';
+        const el = <path d={d} fill={fill} stroke="#FFFFFF" strokeWidth=".6" opacity={r && FILL[r.state] ? 0.9 : 1} />;
         return r ? (
           <Link key={id} href={href(r.fiat)} aria-label={`${currency(r.fiat).country}, ${formatPct(r.rawPremium, { sign: true, digits: 1 })}`}>
             {el}
@@ -79,7 +79,7 @@ export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[
         .filter((r) => r.state !== 'neutral')
         .map((r) => {
           const a = A[currency(r.fiat).mapId!]!;
-          const c = r.rawPremium > 0 ? '#D9603B' : '#3D72A6';
+          const c = r.rawPremium > 0 ? '#E5603A' : '#3B7DDD';
           return (
             <g key={r.fiat} aria-hidden="true">
               <circle cx={a.x} cy={a.y} r="9" fill={c} opacity=".16" />
@@ -94,8 +94,8 @@ export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[
       <g className="max-[719px]:hidden">
         {placed.map((l) => (
           <Link key={l.fiat} href={href(l.fiat)} tabIndex={-1} aria-hidden="true">
-            <rect x={l.x} y={l.y} width={l.w} height="20" rx="10" fill="#fff" stroke="#DFE5E1" />
-            <text x={l.x + l.w / 2} y={l.y + 14} textAnchor="middle" style={{ font: "500 11px 'Satoshi', system-ui", fill: '#1A1F1D' }}>
+            <rect x={l.x} y={l.y} width={l.w} height="20" rx="6" fill="#fff" stroke="#E9E9E6" />
+            <text x={l.x + l.w / 2} y={l.y + 14} textAnchor="middle" style={{ font: "500 11px 'Satoshi', system-ui", fill: '#111111' }}>
               {l.text}
             </text>
           </Link>

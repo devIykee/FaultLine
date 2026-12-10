@@ -311,6 +311,9 @@ describe('credit meter', () => {
 describe('format and flags', () => {
   it('uses a real minus sign', () => {
     expect(formatPct(-0.054)).toBe('−5.4%');
+    expect(formatUsd(-0, { sign: true })).toBe('$0.00');
+    expect(formatUsd(-0.001, { sign: true })).toBe('$0.00');
+    expect(formatUsd(-1.5, { sign: true })).toBe('−$1.50');
     expect(formatUsd(-3.5)).toBe('−$3.50');
     expect(formatUsd(30.99, { sign: true })).toBe('+$30.99');
   });

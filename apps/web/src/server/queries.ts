@@ -703,7 +703,7 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
     items.push({
       kind: lasting ? 'lasting' : 'rift',
       id: r.rift!.id,
-      key: `rift:${r.fiat}`,
+      key: `rift:${coin}:${r.fiat}`,
       at: r.rift!.openedAt,
       title: cur.country,
       value: formatPct(r.rawPremium, { sign: true, digits: 1 }),
@@ -711,12 +711,18 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
       why: lasting
         ? `${sym} has cost about ${x} more in ${cur.plural} for ${days} day${days === 1 ? '' : 's'}. A gap that lasts usually means money can't move freely, so read it as currency stress, not a trade.`
         : `${sym} costs ${x} ${r.rawPremium >= 0 ? 'more' : 'less'} in ${cur.plural} than the global price. After costs, $1,000 nets about ${formatUsd(r.netOn1000 ?? 0, { digits: 2 })} at the best exchange.`,
-      href: `/street-rate/${r.fiat}?coin=${coin}`,
+      href: `/street-rate/${r.fiat.toLowerCase()}${coin === 'tether' ? '' : `?coin=${coin}`}`,
       receipt: rc.get(r.rift!.id) ?? null,
     });
   }
-  items.sort((a, b) => b.at - a.at);
-  return items.slice(0, 8);
+  // One focus at a time: the three newest bursts, the two newest rifts, and the widest lasting rift.
+  const byNew = (a: FeedItem, b: FeedItem) => b.at - a.at;
+  const pick = [
+    ...items.filter((i) => i.kind === 'burst').sort(byNew).slice(0, 3),
+    ...items.filter((i) => i.kind === 'rift').sort(byNew).slice(0, 2),
+    ...items.filter((i) => i.kind === 'lasting').slice(0, 1),
+  ];
+  return pick.sort(byNew);
 }
 
 export async function feedPage(db: Db, cursor: number | null, limit = 30) {

@@ -16,7 +16,7 @@ Spec: faultline-build-prompt.md (Part B). Progress and evidence: docs/STATUS.md.
 - Every page with CoinGecko data shows the "Data by CoinGecko API" link.
 - Check an endpoint in the CoinGecko docs MCP or skill before coding against it, and note it in docs/API-NOTES.md.
 - Sample data only with FIXTURE_MODE=1, always with the "Sample data" badge.
-- The look is design/direction-b (Satoshi, fetched by pnpm fonts:fetch; the font files are never committed).
+- The look is design/direction-c: no pills, hairline white cards, trays for short steps (Satoshi, fetched by pnpm fonts:fetch; the font files are never committed).
 
 # Gotchas
 - Tests and fixture mode use PGlite. The app itself needs DATABASE_URL.

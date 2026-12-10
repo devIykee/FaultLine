@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CheckDraw, MorphText, Spinner } from './Tray';
 
 type Result =
   | { status: 'match' | 'mismatch' | 'not_found' | 'no_memo'; onChainMemo: string | null; expectedHash: string; onChainHash: string | null; slot: number | null; blockTime: number | null; explorer: string }
@@ -35,13 +36,17 @@ export function VerifyReceipt({ id }: { id: string }) {
   return (
     <div>
       <button type="button" className="btn btn-dark h-11 px-5" onClick={go} disabled={busy}>
-        {busy ? 'Checking Solana' : 'Check it on Solana'}
+        {busy && <Spinner />}
+        <MorphText text={busy ? 'Checking Solana' : r && 'status' in r ? 'Check again' : 'Check it on Solana'} />
       </button>
       <div aria-live="polite" className="mt-3 text-[13.5px]">
         {r && 'error' in r && <p className="callout">{r.error}</p>}
         {r && 'status' in r && (
           <>
-            <p className={ok ? 'font-medium text-green-ink' : 'text-ink'}>{TEXT[r.status]}</p>
+            <div className="flex items-center gap-3">
+              {ok && <CheckDraw size={30} />}
+              <p className={ok ? 'font-[560] text-green-ink' : 'text-ink'}>{TEXT[r.status]}</p>
+            </div>
             {'onChainMemo' in r && (
               <dl className="mt-3 grid grid-cols-[120px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
                 <dt className="text-ink-3">On-chain memo</dt>

@@ -105,8 +105,8 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
                 points={pts}
                 volume={m.candles.map((c) => ({ t: c.t, v: c.v }))}
                 height={260}
-                color="#3E6B57"
-                area="rgba(62,107,87,.12)"
+                color="#111111"
+                area="rgba(17,17,17,.05)"
                 marker={{ t: burst.detectedAt, label: <>Spotted <Time ms={burst.detectedAt} mode="seconds" /></> }}
                 tag={price != null ? `${formatPrice(price)} now` : undefined}
                 yTicks={vmax ? [{ v: vmax / 2, label: formatPrice(vmax / 2) }, { v: vmax, label: formatPrice(vmax) }] : []}

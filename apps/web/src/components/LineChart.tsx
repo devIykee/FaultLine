@@ -15,9 +15,9 @@ const W = 800;
 export function LineChart({
   points,
   height = 220,
-  color = '#1A1F1D',
-  area = 'rgba(26,31,29,.06)',
-  grid = '#DFE5E1',
+  color = '#111111',
+  area = 'rgba(17,17,17,.05)',
+  grid = '#E9E9E6',
   compare,
   volume,
   marker,
@@ -70,8 +70,8 @@ export function LineChart({
   const vmax = volume ? Math.max(1, ...volume.map((p) => p.v)) : 1;
   const pct = (px: number) => `${((px / W) * 100).toFixed(2)}%`;
   const ypct = (py: number) => `${((py / height) * 100).toFixed(2)}%`;
-  const txt = textColor ?? (dark ? 'rgba(255,255,255,.75)' : '#6F7974');
-  const cmpColor = compare?.color ?? (dark ? 'rgba(255,255,255,.6)' : '#6F7974');
+  const txt = textColor ?? (dark ? 'rgba(255,255,255,.75)' : '#6E6E6A');
+  const cmpColor = compare?.color ?? (dark ? 'rgba(255,255,255,.6)' : '#6E6E6A');
   const children: ReactNode[] = [];
   return (
     <div className="chart-box relative" style={{ ['--w' as string]: W, ['--h' as string]: height }}>
@@ -95,11 +95,11 @@ export function LineChart({
             y={height - 20 - (p.v / vmax) * volH}
             width="2.4"
             height={(p.v / vmax) * volH}
-            fill={dark ? 'rgba(255,255,255,.45)' : '#C8D0CB'}
+            fill={dark ? 'rgba(255,255,255,.45)' : '#D4D4CF'}
           />
         ))}
         {marker && (
-          <line x1={x(marker.t)} x2={x(marker.t)} y1={top - 8} y2={height - 20} stroke="#3E6B57" strokeWidth="1.2" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          <line x1={x(marker.t)} x2={x(marker.t)} y1={top - 8} y2={height - 20} stroke="#1F9D5C" strokeWidth="1.2" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
         )}
       </svg>
       {children}
@@ -117,13 +117,13 @@ export function LineChart({
         </span>
       )}
       {marker && (
-        <span className="absolute top-0 rounded-full bg-green-tint px-2 py-0.5 text-[11px] font-medium text-green-ink" style={{ left: pct(x(marker.t)), transform: x(marker.t) > W * 0.75 ? 'translateX(-100%)' : 'translateX(-10%)' }}>
+        <span className="absolute top-0 rounded-md border border-rule bg-white px-2 py-0.5 text-[11px] font-medium text-ink-2" style={{ left: pct(x(marker.t)), transform: x(marker.t) > W * 0.75 ? 'translateX(-100%)' : 'translateX(-10%)' }}>
           {marker.label}
         </span>
       )}
       {tag && (
         <span
-          className={`absolute rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap ${dark ? 'bg-ink text-white' : 'bg-ink text-white'}`}
+          className={`absolute rounded-md px-2 py-1 text-[11.5px] font-medium whitespace-nowrap ${dark ? 'bg-ink text-white' : 'bg-ink text-white'}`}
           style={{ right: 0, top: ypct(y(last.v)), transform: 'translateY(-130%)' }}
         >
           {tag}

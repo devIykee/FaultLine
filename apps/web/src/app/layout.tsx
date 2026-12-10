@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_URL ?? 'http://localhost:3000'),
 };
 export const dynamic = 'force-dynamic';
-export const viewport: Viewport = { themeColor: '#E7ECE9', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#F4F4F2', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   // A missing database is a setup problem: say so plainly instead of a generic error (production hides thrown messages).
