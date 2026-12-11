@@ -1,6 +1,7 @@
 /** The receipt queue: one memo at a time, retried with backoff (B10). */
-import { type KeyPairSigner, loadAttestor, sendMemo, signatureStatus } from '@faultline/solana';
+
 import { t } from '@faultline/db';
+import { type KeyPairSigner, loadAttestor, sendMemo, signatureStatus } from '@faultline/solana';
 import { and, asc, eq, inArray, lt, or } from 'drizzle-orm';
 
 import type { Ctx } from './ctx.js';

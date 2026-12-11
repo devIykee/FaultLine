@@ -10,7 +10,10 @@ import { getDb } from '@/server/db';
 import { type Rate, trackRecord, vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Track record', description: "How Faultline's calls have turned out, with sample sizes and margins of error." };
+export const metadata: Metadata = {
+  title: 'Track record',
+  description: "How Faultline's calls have turned out, with sample sizes and margins of error.",
+};
 
 function Figure({ label, r, note, digits = 0 }: { label: string; r: Rate; note?: string; digits?: number }) {
   return (
@@ -19,7 +22,8 @@ function Figure({ label, r, note, digits = 0 }: { label: string; r: Rate; note?:
       <span className="text-right">
         {r.n ? (
           <>
-            <b className="num text-[20px] font-medium">{pctOf(r.p, digits)}</b> <span className="text-ink-3">{margin(r)}</span>
+            <b className="num text-[20px] font-medium">{pctOf(r.p, digits)}</b>{' '}
+            <span className="text-ink-3">{margin(r)}</span>
             {r.method === 'wilson' && <sup className="text-ink-3">*</sup>}
           </>
         ) : (
@@ -32,7 +36,8 @@ function Figure({ label, r, note, digits = 0 }: { label: string; r: Rate; note?:
   );
 }
 
-const mins = (m: number | null) => (m == null ? '—' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`);
+const mins = (m: number | null) =>
+  m == null ? '—' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`;
 
 export default async function TrackRecordPage() {
   const db = await getDb();
@@ -41,12 +46,20 @@ export default async function TrackRecordPage() {
   const s = t.seismo;
   const r = t.street;
   const magMax = Math.max(1, ...s.magnitudes.map((m) => m.count));
-  const anyWilson = [s.trended, s.graduated, s.baseRate, r.stillOpen, r.aboveAfterHour, ...r.perCurrency].some((x) => x.method === 'wilson');
+  const anyWilson = [
+    s.trended,
+    s.graduated,
+    s.baseRate,
+    r.stillOpen,
+    r.aboveAfterHour,
+    ...r.perCurrency,
+  ].some((x) => x.method === 'wilson');
   return (
     <Shell section="other" vitals={homeVitals(v)}>
       <h1 className="page-title">Track record</h1>
       <p className="mt-2 max-w-[680px] text-[15px] text-ink-2">
-        Every call is scored against rules written into its Solana receipt when it was published. Each figure shows its sample size and its margin of error at 95%.
+        Every call is scored against rules written into its Solana receipt when it was published. Each figure
+        shows its sample size and its margin of error at 95%.
       </p>
       <div className="mt-6 grid grid-cols-1 gap-5 min-[1000px]:grid-cols-2">
         <section className="card px-[22px] py-5" aria-labelledby="s">
@@ -66,14 +79,23 @@ export default async function TrackRecordPage() {
               </span>
             </div>
             <Figure label="Originals that graduated within 24 hours" r={s.graduated} digits={1} />
-            <Figure label="Pump.fun launches from the same hours that graduated" r={s.baseRate} digits={1} note="The base rate, for comparison" />
+            <Figure
+              label="Pump.fun launches from the same hours that graduated"
+              r={s.baseRate}
+              digits={1}
+              note="The base rate, for comparison"
+            />
           </div>
           <h3 className="mt-5 text-[13px] font-medium">Magnitudes</h3>
           <ul className="mt-2 flex flex-col gap-1.5" aria-label="Bursts by magnitude">
             {s.magnitudes.map((m) => (
               <li key={m.m} className="grid grid-cols-[52px_1fr_44px] items-center gap-3 text-[13px]">
                 <span>M{m.m}</span>
-                <span className="h-2.5 rounded-full bg-green" style={{ width: `${(m.count / magMax) * 100}%` }} aria-hidden="true" />
+                <span
+                  className="h-2.5 rounded-full bg-green"
+                  style={{ width: `${(m.count / magMax) * 100}%` }}
+                  aria-hidden="true"
+                />
                 <span className="text-right text-ink-2">{formatInt(m.count)}</span>
               </li>
             ))}
@@ -95,7 +117,9 @@ export default async function TrackRecordPage() {
                 <b className="num text-[20px] font-medium">
                   {formatInt(r.opened)} and {formatInt(r.closed)}
                 </b>
-                <span className="ml-3 text-[12.5px] text-ink-3">{formatInt(r.persistent)} lasted over a day</span>
+                <span className="ml-3 text-[12.5px] text-ink-3">
+                  {formatInt(r.persistent)} lasted over a day
+                </span>
               </span>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule py-3">
@@ -103,7 +127,10 @@ export default async function TrackRecordPage() {
               <span>
                 <b className="num text-[20px] font-medium">{mins(r.medianDuration.median)}</b>
                 <span className="ml-3 text-[12.5px] text-ink-3">
-                  {r.medianDuration.n ? `middle half ${mins(r.medianDuration.q1)} to ${mins(r.medianDuration.q3)}, ` : ''}n = {r.medianDuration.n}
+                  {r.medianDuration.n
+                    ? `middle half ${mins(r.medianDuration.q1)} to ${mins(r.medianDuration.q3)}, `
+                    : ''}
+                  n = {r.medianDuration.n}
                 </span>
               </span>
             </div>
@@ -165,7 +192,13 @@ export default async function TrackRecordPage() {
                       'Rift'
                     )}
                   </td>
-                  <td className="text-ink-2">{x.cluster === 'sample' ? 'Sample' : x.status === 'confirmed' ? `Confirmed on ${x.cluster}` : x.status}</td>
+                  <td className="text-ink-2">
+                    {x.cluster === 'sample'
+                      ? 'Sample'
+                      : x.status === 'confirmed'
+                        ? `Confirmed on ${x.cluster}`
+                        : x.status}
+                  </td>
                   <td className="text-ink-2">
                     <Time ms={x.at} mode="datetime" />
                   </td>
@@ -183,12 +216,23 @@ export default async function TrackRecordPage() {
 
       <section className="mt-5 max-w-[760px] text-[13px] text-ink-2" aria-label="How these figures work">
         <p>
-          Margins of error are at 95%: ±1.96·√(p(1−p)/n). That is about ±10 points at n = 100 and ±3 at n = 1,000.
-          {anyWilson ? ' * Where n is under 100, or the share is near 0% or 100%, the Wilson interval is used instead.' : ''}
+          Margins of error are at 95%: ±1.96·√(p(1−p)/n). That is about ±10 points at n = 100 and ±3 at n =
+          1,000.
+          {anyWilson
+            ? ' * Where n is under 100, or the share is near 0% or 100%, the Wilson interval is used instead.'
+            : ''}
         </p>
         <p className="mt-2">
-          Logging began when the production worker first ran{t.loggingSince ? <>, on <Time ms={t.loggingSince} mode="date" /></> : ''}. Calls younger than their horizon (6 hours for trending, 24 hours for
-          graduation, 1 hour for rifts) are left out until they can be scored.
+          Logging began when the production worker first ran
+          {t.loggingSince ? (
+            <>
+              , on <Time ms={t.loggingSince} mode="date" />
+            </>
+          ) : (
+            ''
+          )}
+          . Calls younger than their horizon (6 hours for trending, 24 hours for graduation, 1 hour for rifts)
+          are left out until they can be scored.
         </p>
       </section>
     </Shell>

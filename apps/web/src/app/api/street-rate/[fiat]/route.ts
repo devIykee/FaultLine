@@ -11,10 +11,13 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request, { params }: { params: Promise<{ fiat: string }> }) {
   const p = coinQuery.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   const { fiat } = await params;
-  if (!p.success || !/^[a-zA-Z]{3}$/.test(fiat)) return jsonError(new Error('Send a three-letter currency code and an optional coin.'), 400);
+  if (!p.success || !/^[a-zA-Z]{3}$/.test(fiat))
+    return jsonError(new Error('Send a three-letter currency code and an optional coin.'), 400);
   try {
     const r = await riftPage(await getDb(), fiat, p.data.coin);
-    return r ? NextResponse.json(r) : NextResponse.json({ error: 'No prices for this currency.' }, { status: 404 });
+    return r
+      ? NextResponse.json(r)
+      : NextResponse.json({ error: 'No prices for this currency.' }, { status: 404 });
   } catch (e) {
     return jsonError(e);
   }

@@ -38,11 +38,21 @@ const list: CurrencyInfo[] = [
 ];
 
 export const CURRENCIES: Record<string, CurrencyInfo> = Object.fromEntries(list.map((c) => [c.code, c]));
-export const COUNTRY_IDS: Record<string, string> = Object.fromEntries(list.filter((c) => c.mapId).map((c) => [c.code, c.mapId!]));
+export const COUNTRY_IDS: Record<string, string> = Object.fromEntries(
+  list.filter((c) => c.mapId).map((c) => [c.code, c.mapId!]),
+);
 
 export function currency(code: string): CurrencyInfo {
   const c = CURRENCIES[code.toUpperCase()];
-  return c ?? { code: code.toUpperCase(), country: code.toUpperCase(), plural: code.toUpperCase(), long: code.toUpperCase(), mapId: null };
+  return (
+    c ?? {
+      code: code.toUpperCase(),
+      country: code.toUpperCase(),
+      plural: code.toUpperCase(),
+      long: code.toUpperCase(),
+      mapId: null,
+    }
+  );
 }
 
 export const COINS = [

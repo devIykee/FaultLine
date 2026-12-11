@@ -64,12 +64,17 @@ export function Band({
   const axis = 34 + (height - 52) / 2;
   const heights = useMemo(() => barHeights(counts, height - 58, 3), [counts, height]);
   const xOf = (t: number) => ((t - range.start) / (range.end - range.start || 1)) * (W - step) + step / 2;
-  const inBurst = (t: number) => data.bursts.some((b) => t >= b.startedAt && t <= (b.endedAt ?? range.end + BIN));
+  const inBurst = (t: number) =>
+    data.bursts.some((b) => t >= b.startedAt && t <= (b.endedAt ?? range.end + BIN));
 
   const flags = useMemo(() => {
     const visible = data.bursts
       .filter((b) => b.detectedAt >= range.start && b.detectedAt <= range.end + BIN)
-      .map((b) => ({ ...b, x: xOf(b.detectedAt), label: `M${b.magnitude.toFixed(1)} ${b.label}` }));
+      .map((b) => ({
+        ...b,
+        x: ((b.detectedAt - range.start) / (range.end - range.start || 1)) * (W - step) + step / 2,
+        label: `M${b.magnitude.toFixed(1)} ${b.label}`,
+      }));
     const placed = placeFlags(visible, 56);
     // Labels never overlap: walk left to right, larger bursts first keep their space.
     const boxes: [number, number][] = [];
@@ -85,15 +90,20 @@ export function Band({
       }
     }
     return placed.map((f) => ({ ...f, showLabel: keep.has(f.id) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.bursts, range]);
+  }, [data.bursts, range, step]);
 
   const top = 34;
   const pct = (x: number) => `${((x / W) * 100).toFixed(2)}%`;
   return (
     <div>
       <div className="band-box relative" style={{ ['--h' as string]: height }}>
-        <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={ariaLabel}>
+        <svg
+          viewBox={`0 0 ${W} ${height}`}
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+          role="img"
+          aria-label={ariaLabel}
+        >
           <g className="trace-in">
             {counts.map((c, i) => {
               const t = range.start + i * BIN;
@@ -112,16 +122,37 @@ export function Band({
             })}
           </g>
           {flags.map((f) => (
-            <line key={f.id} x1={f.x} x2={f.x} y1={top - 6} y2={height - 18} stroke="#1F9D5C" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+            <line
+              key={f.id}
+              x1={f.x}
+              x2={f.x}
+              y1={top - 6}
+              y2={height - 18}
+              stroke="#1F9D5C"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+              vectorEffect="non-scaling-stroke"
+            />
           ))}
-          <line x1={W - step / 2} x2={W - step / 2} y1={top} y2={height} stroke="#E5603A" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          <line
+            x1={W - step / 2}
+            x2={W - step / 2}
+            y1={top}
+            y2={height}
+            stroke="#E5603A"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
         {flags.map((f) => (
           <a
             key={f.id}
             href={`/seismograph/${f.id}`}
             className="absolute top-0 inline-flex h-[26px] items-center gap-1.5 rounded-md border border-[#E9E9E6] bg-white px-2.5 text-[11.5px] font-medium whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(0,0,0,.05)] backdrop-blur"
-            style={{ left: pct(f.x), transform: f.x > W - labelWidth(f.label) ? 'translateX(-100%)' : 'translateX(-8px)' }}
+            style={{
+              left: pct(f.x),
+              transform: f.x > W - labelWidth(f.label) ? 'translateX(-100%)' : 'translateX(-8px)',
+            }}
             aria-label={`${f.label}, see the burst`}
           >
             <span className="dot bg-green" />

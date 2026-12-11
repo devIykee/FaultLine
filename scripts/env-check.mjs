@@ -3,7 +3,15 @@
 import { parseEnvFile } from './secrets-lib.mjs';
 
 const env = { ...parseEnvFile('.env.local'), ...process.env };
-const required = ['COINGECKO_API_KEY', 'JUPITER_API_KEY', 'SOLANA_RPC_URL', 'DATABASE_URL', 'RECEIPTS_CLUSTER', 'DEVNET_RPC_URL', 'NEXT_PUBLIC_SOLANA_RPC_URL'];
+const required = [
+  'COINGECKO_API_KEY',
+  'JUPITER_API_KEY',
+  'SOLANA_RPC_URL',
+  'DATABASE_URL',
+  'RECEIPTS_CLUSTER',
+  'DEVNET_RPC_URL',
+  'NEXT_PUBLIC_SOLANA_RPC_URL',
+];
 const optional = ['ATTESTOR_SECRET_KEY', 'FIXTURE_MODE', 'CG_DAILY_CREDIT_CAP'];
 let missing = 0;
 for (const n of required) {

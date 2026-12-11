@@ -13,11 +13,23 @@ import { coinSymbol, currency } from '@/lib/currencies';
 import { coinParam } from '@/lib/params';
 import { homeVitals } from '@/lib/vitals';
 import { getDb } from '@/server/db';
-import { band, briefing, reactionSeries, recentBursts, streetRate, trackRecord, worthALook } from '@/server/queries';
+import {
+  band,
+  briefing,
+  reactionSeries,
+  recentBursts,
+  streetRate,
+  trackRecord,
+  worthALook,
+} from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const coin = coinParam((await searchParams).coin);
   const db = await getDb();
   const now = Date.now();
@@ -30,7 +42,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     recentBursts(db, { limit: 1 }),
   ]);
   const panel = latest[0] ?? null;
-  const [series, themeBand] = panel ? await Promise.all([reactionSeries(db, panel.id), band(db, now, 30, panel.themeId, panel.startedAt - 5 * 60_000)]) : [[], null];
+  const [series, themeBand] = panel
+    ? await Promise.all([
+        reactionSeries(db, panel.id),
+        band(db, now, 30, panel.themeId, panel.startedAt - 5 * 60_000),
+      ])
+    : [[], null];
   const sym = coinSymbol(coin);
   const riftCount = sr.rows.filter((r) => r.rift).length;
   const lead = tr.seismo.lead.median;
@@ -39,14 +56,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <Shell section="home" vitals={homeVitals(brief.v)} journey={{ current: [1], links: { 1: '#worth' } }}>
       <section className="mb-6">
         <h1 className="max-w-[820px] text-[26px] leading-[1.2] font-normal tracking-[-0.025em] min-[720px]:text-[30px]">
-          In the last hour, {brief.burstsHour} launch burst{brief.burstsHour === 1 ? '' : 's'} passed Faultline's checks{' '}
+          In the last hour, {brief.burstsHour} launch burst{brief.burstsHour === 1 ? '' : 's'} passed
+          Faultline's checks{' '}
           <em className="text-ink-3 not-italic">
             and {brief.riftsOpen} price rift{brief.riftsOpen === 1 ? ' is' : 's are'} open.
           </em>
         </h1>
         <p className="mt-2 text-[15px] text-ink-2">
-          {brief.biggest ? `The biggest burst is ${brief.biggest.label} at M${brief.biggest.magnitude.toFixed(1)}. ` : 'No bursts in the last hour. '}
-          {brief.widest ? `The widest rift is ${currency(brief.widest.fiat).country} at ${formatPct(brief.widest.rawPremium, { sign: true, digits: 1 })}. ` : ''}
+          {brief.biggest
+            ? `The biggest burst is ${brief.biggest.label} at M${brief.biggest.magnitude.toFixed(1)}. `
+            : 'No bursts in the last hour. '}
+          {brief.widest
+            ? `The widest rift is ${currency(brief.widest.fiat).country} at ${formatPct(brief.widest.rawPremium, { sign: true, digits: 1 })}. `
+            : ''}
           Updated <Time ms={now} />.
         </p>
       </section>
@@ -69,7 +91,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 <h2 id="sr" className="h2">
                   Street Rate
                 </h2>
-                <p className="sub">What a dollar of {sym} costs in local money. Select a country to see its rift.</p>
+                <p className="sub">
+                  What a dollar of {sym} costs in local money. Select a country to see its rift.
+                </p>
               </div>
               <CoinSwitch coin={coin} base="/" />
             </div>
@@ -99,7 +123,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               </span>
             </div>
             <div className="mt-3.5">
-              <Band data={b} height={150} ariaLabel={`Launches per 10 seconds over the last hour, with ${b.bursts.length} bursts flagged`} startLabel="60 min ago" />
+              <Band
+                data={b}
+                height={150}
+                ariaLabel={`Launches per 10 seconds over the last hour, with ${b.bursts.length} bursts flagged`}
+                startLabel="60 min ago"
+              />
             </div>
             <div className="statrow -mx-[22px] mt-3.5">
               <div>
@@ -123,17 +152,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
           <TrackRecordCard
             rows={[
-              { call: 'Burst trended on GeckoTerminal within 6 h', r: tr.seismo.trended, compared: lead != null ? `Median lead ${formatDuration(lead * 60_000)}` : 'Lead time not measured yet' },
+              {
+                call: 'Burst trended on GeckoTerminal within 6 h',
+                r: tr.seismo.trended,
+                compared:
+                  lead != null
+                    ? `Median lead ${formatDuration(lead * 60_000)}`
+                    : 'Lead time not measured yet',
+              },
               {
                 call: 'Original graduated within 24 h',
                 r: tr.seismo.graduated,
                 digits: 1,
-                compared: tr.seismo.baseRate.p != null ? `${(tr.seismo.baseRate.p * 100).toFixed(1)}% of all launches` : 'Base rate not measured yet',
+                compared:
+                  tr.seismo.baseRate.p != null
+                    ? `${(tr.seismo.baseRate.p * 100).toFixed(1)}% of all launches`
+                    : 'Base rate not measured yet',
               },
               {
                 call: 'Rift still above $10 net after 1 h',
                 r: tr.street.aboveAfterHour,
-                compared: tr.street.medianDuration.median != null ? `Median open ${formatDuration(tr.street.medianDuration.median * 60_000)}` : `${tr.street.opened} rifts opened`,
+                compared:
+                  tr.street.medianDuration.median != null
+                    ? `Median open ${formatDuration(tr.street.medianDuration.median * 60_000)}`
+                    : `${tr.street.opened} rifts opened`,
               },
             ]}
           />
@@ -149,12 +191,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               Detected <Time ms={panel.detectedAt} mode="datetime" />
             </div>
             {panel.receipt?.status === 'confirmed' ? (
-              <Link href={`/receipts/${panel.id}`} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">
+              <Link
+                href={`/receipts/${panel.id}`}
+                className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2"
+              >
                 <span className="dot bg-green" />
                 Recorded on Solana
               </Link>
             ) : (
-              <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">Recording on Solana</span>
+              <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">
+                Recording on Solana
+              </span>
             )}
             <div className="my-5 grid grid-cols-2 gap-3 border-y border-rule py-[18px]">
               <div>
@@ -164,7 +211,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               </div>
               <div>
                 <b className="num text-[40px]">{panel.distinctCreators}</b>
-                <sup className="relative top-1 ml-1 align-top text-[14px] text-ink-3">of {panel.tokenCount}</sup>
+                <sup className="relative top-1 ml-1 align-top text-[14px] text-ink-3">
+                  of {panel.tokenCount}
+                </sup>
                 <small className="mt-1.5 block text-[12px] text-ink-3">Distinct creators</small>
               </div>
             </div>
@@ -193,7 +242,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 ariaLabel="Price change of the original against the copycats' average since detection"
               />
             ) : (
-              <p className="text-[13px] text-ink-3">Prices since detection appear after the first pool snapshot.</p>
+              <p className="text-[13px] text-ink-3">
+                Prices since detection appear after the first pool snapshot.
+              </p>
             )}
             <div className="mt-[18px] mb-5 flex gap-2.5">
               <Link className="btn btn-dark h-12 flex-1" href={`/seismograph/${panel.id}`}>
@@ -239,7 +290,17 @@ function ThemeBars({ counts }: { counts: number[] }) {
     <svg viewBox="0 0 308 92" width="100%" aria-hidden="true">
       {groups.map((g, i) => {
         const h = 4 + (g / max) * 80;
-        return <rect key={i} x={i * w + w * 0.2} y={90 - h} width={Math.max(2, w * 0.6)} height={h} rx="2" fill={g > 0 ? '#E5603A' : '#D4D4CF'} />;
+        return (
+          <rect
+            key={i}
+            x={i * w + w * 0.2}
+            y={90 - h}
+            width={Math.max(2, w * 0.6)}
+            height={h}
+            rx="2"
+            fill={g > 0 ? '#E5603A' : '#D4D4CF'}
+          />
+        );
       })}
     </svg>
   );

@@ -41,15 +41,23 @@ export function RateTable({ rows, coin, now }: { rows: CurrencyRow[]; coin: stri
   return (
     <div className="scroll-x">
       <table className="tbl min-w-[640px]">
-        <caption className="sr-only">Currencies, sorted by {COLS.find((c) => c.key === sort.key)!.label.toLowerCase()}</caption>
+        <caption className="sr-only">
+          Currencies, sorted by {COLS.find((c) => c.key === sort.key)!.label.toLowerCase()}
+        </caption>
         <thead>
           <tr>
             {COLS.map((c) => (
-              <th key={c.key} className={c.right ? 'r' : ''} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
+              <th
+                key={c.key}
+                className={c.right ? 'r' : ''}
+                aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+              >
                 <button
                   type="button"
                   className="font-[inherit] text-[inherit] hover:text-ink"
-                  onClick={() => setSort((s) => ({ key: c.key, desc: s.key === c.key ? !s.desc : c.key !== 'country' }))}
+                  onClick={() =>
+                    setSort((s) => ({ key: c.key, desc: s.key === c.key ? !s.desc : c.key !== 'country' }))
+                  }
                 >
                   {c.label}
                   {sort.key === c.key ? <span aria-hidden="true">{sort.desc ? ' ▾' : ' ▴'}</span> : null}
@@ -67,10 +75,14 @@ export function RateTable({ rows, coin, now }: { rows: CurrencyRow[]; coin: stri
                 </Link>{' '}
                 <span className="text-ink-3">{r.fiat}</span>
               </td>
-              <td className={`r font-medium ${r.state.startsWith('thrust') ? 'text-coral-ink' : r.state === 'normal' ? 'text-blue-ink' : 'text-ink-2'}`}>
+              <td
+                className={`r font-medium ${r.state.startsWith('thrust') ? 'text-coral-ink' : r.state === 'normal' ? 'text-blue-ink' : 'text-ink-2'}`}
+              >
                 {formatPct(r.rawPremium, { sign: true, digits: 1 })}
               </td>
-              <td className="r">{r.netOn1000 == null ? '—' : formatUsd(r.netOn1000, { sign: true, digits: 2 })}</td>
+              <td className="r">
+                {r.netOn1000 == null ? '—' : formatUsd(r.netOn1000, { sign: true, digits: 2 })}
+              </td>
               <td className="r text-ink-2">{r.rift ? formatDuration(now - r.rift.openedAt) : '—'}</td>
               <td className="r text-ink-2">{formatCompactUsd(r.volumeUsd)}</td>
             </tr>

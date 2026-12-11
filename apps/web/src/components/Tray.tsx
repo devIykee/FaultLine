@@ -29,10 +29,22 @@ export function Tray({
           {title}
         </h3>
         {onIcon && (
-          <button type="button" onClick={onIcon} className="tray-icon" aria-label={icon === 'back' ? 'Back' : 'Close'}>
+          <button
+            type="button"
+            onClick={onIcon}
+            className="tray-icon"
+            aria-label={icon === 'back' ? 'Back' : 'Close'}
+          >
             {icon === 'back' ? (
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d="M7.5 2.5 4 6l3.5 3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             ) : (
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -96,7 +108,15 @@ export function CheckDraw({ size = 36, tone = 'green' }: { size?: number; tone?:
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" aria-hidden="true" className="check-draw">
       <circle cx="18" cy="18" r="16" fill="none" stroke={c} strokeWidth="2" className="check-ring" />
-      <path d="M11 18.5l4.6 4.5L25 13.5" fill="none" stroke={c} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="check-tick" />
+      <path
+        d="M11 18.5l4.6 4.5L25 13.5"
+        fill="none"
+        stroke={c}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="check-tick"
+      />
     </svg>
   );
 }
@@ -105,7 +125,13 @@ export function Spinner() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="spin">
       <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="2" />
-      <path d="M12.5 7A5.5 5.5 0 0 0 7 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M12.5 7A5.5 5.5 0 0 0 7 1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

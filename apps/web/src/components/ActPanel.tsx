@@ -31,7 +31,11 @@ export function ActPanel({
       <h2 id="act-h" className="text-[17px] font-[560] tracking-[-0.01em]">
         What you can do
       </h2>
-      <div role="tablist" aria-label="What you can do" className="mt-4 grid grid-cols-3 gap-0.5 rounded-xl border border-rule bg-fill p-1">
+      <div
+        role="tablist"
+        aria-label="What you can do"
+        className="mt-4 grid grid-cols-3 gap-0.5 rounded-xl border border-rule bg-fill p-1"
+      >
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -68,7 +72,15 @@ export function ActPanel({
   );
 }
 
-function AlertPanel({ choices, source, base }: { choices: { kind: AlertRule['kind']; label: string }[]; source: string; base: number | null }) {
+function AlertPanel({
+  choices,
+  source,
+  base,
+}: {
+  choices: { kind: AlertRule['kind']; label: string }[];
+  source: string;
+  base: number | null;
+}) {
   const [kind, setKind] = useState(choices[0]!.kind);
   const [set, setSet] = useState<string | null>(null);
   const [perm, setPerm] = useState<string>('default');
@@ -77,7 +89,8 @@ function AlertPanel({ choices, source, base }: { choices: { kind: AlertRule['kin
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        if (typeof Notification !== 'undefined' && Notification.permission === 'default') setPerm(await Notification.requestPermission());
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default')
+          setPerm(await Notification.requestPermission());
         const choice = choices.find((c) => c.kind === kind)!;
         const list = readAlerts().filter((a) => !(a.source === source && a.kind === kind));
         list.push({ id: `${Date.now()}`, kind, label: choice.label, source, base, createdAt: Date.now() });
@@ -93,24 +106,38 @@ function AlertPanel({ choices, source, base }: { choices: { kind: AlertRule['kin
               Alert set: {set.toLowerCase()}. Alerts work while Faultline is open in this browser.
             </p>
           </div>
-          {perm === 'denied' && <p className="mt-3 text-[12.5px] text-ink-3">Notifications are blocked for this site, so the alert will show inside the page instead.</p>}
+          {perm === 'denied' && (
+            <p className="mt-3 text-[12.5px] text-ink-3">
+              Notifications are blocked for this site, so the alert will show inside the page instead.
+            </p>
+          )}
         </Tray>
       ) : (
         <>
-      <fieldset>
-        <legend className="text-[13.5px] text-ink-2">Tell me when</legend>
-        <div className="mt-3 flex flex-col gap-2">
-          {choices.map((c) => (
-            <label key={c.kind} className="flex min-h-[42px] cursor-pointer items-center gap-3 rounded-[10px] border border-rule px-3.5 text-[13.5px] has-[:checked]:border-ink">
-              <input type="radio" name="alert" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} className="accent-[#111]" />
-              {c.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <button type="submit" className="btn btn-dark mt-4 h-11 w-full">
-        Create alert
-      </button>
+          <fieldset>
+            <legend className="text-[13.5px] text-ink-2">Tell me when</legend>
+            <div className="mt-3 flex flex-col gap-2">
+              {choices.map((c) => (
+                <label
+                  key={c.kind}
+                  className="flex min-h-[42px] cursor-pointer items-center gap-3 rounded-[10px] border border-rule px-3.5 text-[13.5px] has-[:checked]:border-ink"
+                >
+                  <input
+                    type="radio"
+                    name="alert"
+                    value={c.kind}
+                    checked={kind === c.kind}
+                    onChange={() => setKind(c.kind)}
+                    className="accent-[#111]"
+                  />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button type="submit" className="btn btn-dark mt-4 h-11 w-full">
+            Create alert
+          </button>
         </>
       )}
     </form>

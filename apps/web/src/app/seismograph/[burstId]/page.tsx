@@ -14,9 +14,18 @@ import { band, burstById, burstMarkets, launch } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: Promise<{ burstId: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ burstId: string }>;
+}): Promise<Metadata> {
   const b = await burstById(await getDb(), (await params).burstId);
-  return b ? { title: `${b.label} M${b.magnitude.toFixed(1)}`, description: `Launch burst: ${b.tokenCount} tokens from ${b.distinctCreators} creators.` } : {};
+  return b
+    ? {
+        title: `${b.label} M${b.magnitude.toFixed(1)}`,
+        description: `Launch burst: ${b.tokenCount} tokens from ${b.distinctCreators} creators.`,
+      }
+    : {};
 }
 
 export default async function BurstPage({ params }: { params: Promise<{ burstId: string }> }) {
@@ -38,7 +47,10 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
   const symbol = b.originalSymbol ?? original?.symbol ?? 'the original';
   const window = formatDuration(Math.max(b.windowMs, 60_000));
   const detect = b.detectedAt - b.startedAt;
-  const detectText = detect < 60_000 ? `${Math.round(detect / 1000)} s` : `${Math.floor(detect / 60_000)} min ${Math.round((detect % 60_000) / 1000)} s`;
+  const detectText =
+    detect < 60_000
+      ? `${Math.round(detect / 1000)} s`
+      : `${Math.floor(detect / 60_000)} min ${Math.round((detect % 60_000) / 1000)} s`;
   const creators = `${b.creatorsKnown < b.tokenCount ? 'at least ' : ''}${b.distinctCreators}`;
   const trending = b.gtTrendingAt
     ? `It trended on GeckoTerminal ${formatDuration(b.gtTrendingAt - b.detectedAt)} after Faultline spotted it.`
@@ -57,11 +69,15 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
         {r.role === 'original' && <span className="pill pill-green ml-2 !h-[22px]">Original</span>}
       </td>
       <td className="text-ink-2">{dexName(r.dex)}</td>
-      <td className={`r font-medium ${r.change == null ? 'text-ink-3' : r.change >= 0 ? 'text-green-ink' : 'text-coral-ink'}`}>
+      <td
+        className={`r font-medium ${r.change == null ? 'text-ink-3' : r.change >= 0 ? 'text-green-ink' : 'text-coral-ink'}`}
+      >
         {r.change == null ? 'Not yet' : formatPct(r.change, { sign: true, digits: 0 })}
       </td>
       <td className="r">{r.reserveUsd == null ? '—' : formatUsd(r.reserveUsd, { digits: 0 })}</td>
-      <td className="r text-ink-2">{r.buyersH1 == null ? '—' : `${formatInt(r.buyersH1)} / ${formatInt(r.sellersH1 ?? 0)}`}</td>
+      <td className="r text-ink-2">
+        {r.buyersH1 == null ? '—' : `${formatInt(r.buyersH1)} / ${formatInt(r.sellersH1 ?? 0)}`}
+      </td>
     </tr>
   );
 
@@ -94,13 +110,15 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
                   {b.label}
                 </h1>
                 <p className="mt-3 max-w-[560px] text-[15px] text-ink-2">
-                  {formatInt(b.tokenCount)} tokens named after the same joke launched on Solana within {window}, from {creators} different creators. {trending}
+                  {formatInt(b.tokenCount)} tokens named after the same joke launched on Solana within{' '}
+                  {window}, from {creators} different creators. {trending}
                 </p>
               </div>
               <div className="max-w-[300px]">
                 <b className="num big72">M{b.magnitude.toFixed(1)}</b>
                 <p className="mt-2 text-[12.5px] text-ink-3">
-                  Size times surprise: how many tokens launched, times how far above this theme's normal share. Each step up is ten times more.
+                  Size times surprise: how many tokens launched, times how far above this theme's normal
+                  share. Each step up is ten times more.
                 </p>
               </div>
             </div>
@@ -141,8 +159,10 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
                 startLabel={`${Math.round((zoom.end - zoom.start) / 60_000)} min ago`}
               />
               <p className="mt-4 text-[13.5px] text-ink-2">
-                <b className="font-medium text-ink">Where it started:</b> {symbol} on {dexName(orig?.dex)} at <Time ms={b.startedAt} />
-                {orig?.developer ? `, from creator ${short(orig.developer)}` : ''}. Copycats followed from {Math.max(0, b.distinctCreators - 1)} other creators within {window}.
+                <b className="font-medium text-ink">Where it started:</b> {symbol} on {dexName(orig?.dex)} at{' '}
+                <Time ms={b.startedAt} />
+                {orig?.developer ? `, from creator ${short(orig.developer)}` : ''}. Copycats followed from{' '}
+                {Math.max(0, b.distinctCreators - 1)} other creators within {window}.
               </p>
             </div>
           </section>
@@ -151,7 +171,10 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
             <h2 id="wit" className="h2">
               Where it trades
             </h2>
-            <p className="mt-1.5 max-w-[640px] text-[13.5px] text-ink-2">{m.summary || 'Prices appear after the first pool snapshot, within a minute or two of detection.'}</p>
+            <p className="mt-1.5 max-w-[640px] text-[13.5px] text-ink-2">
+              {m.summary ||
+                'Prices appear after the first pool snapshot, within a minute or two of detection.'}
+            </p>
             <div className="scroll-x mt-4">
               <table className="tbl min-w-[600px]">
                 <thead>
@@ -173,7 +196,9 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
                       <td className="text-ink-2">{rest.length} more copycats</td>
                       <td className="text-ink-2">{dexName(rest[0]!.dex)}</td>
                       <td className="r text-ink-2">
-                        {restAvg.length ? `${formatPct(restAvg.reduce((s, r) => s + r.change!, 0) / restAvg.length, { sign: true, digits: 0 })} on average` : '—'}
+                        {restAvg.length
+                          ? `${formatPct(restAvg.reduce((s, r) => s + r.change!, 0) / restAvg.length, { sign: true, digits: 0 })} on average`
+                          : '—'}
                       </td>
                       <td className="r text-ink-2" colSpan={2}>
                         Under {formatUsd(Math.max(...rest.map((r) => r.reserveUsd ?? 0)), { digits: 0 })} each
@@ -200,8 +225,13 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
             The original's market
           </h2>
           <ul className="mt-4 flex flex-col gap-3 text-[13.5px] opacity-95">
-            <li>Originals reached a DEX 9.20% of the time, against 0.86% for copycats, in a study of 15.2M coins.</li>
-            <li>About 69% of Pump.fun tokens stop trading on launch day, in CoinGecko's study of 18.67M tokens.</li>
+            <li>
+              Originals reached a DEX 9.20% of the time, against 0.86% for copycats, in a study of 15.2M
+              coins.
+            </li>
+            <li>
+              About 69% of Pump.fun tokens stop trading on launch day, in CoinGecko's study of 18.67M tokens.
+            </li>
           </ul>
           <div className="mt-6 flex gap-2.5">
             {marketHref ? (

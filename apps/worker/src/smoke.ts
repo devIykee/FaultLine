@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { hashPayload, memoText } from '@faultline/core';
 import { t } from '@faultline/db';
 import { MINTS, verifyReceipt } from '@faultline/solana';
-import { createSolanaRpc, address as toAddress, lamports } from '@solana/kit';
+import { createSolanaRpc, lamports, address as toAddress } from '@solana/kit';
 import { sql } from 'drizzle-orm';
-import { rows, num } from './sql.js';
+import { num, rows } from './sql.js';
 import { configFromEnv, createWorker } from './worker.js';
 
 const minutes = Number(process.env.SMOKE_MINUTES ?? 10);
@@ -123,18 +123,16 @@ if (w.receipts.enabled && cfg.receiptsCluster === 'devnet') {
     const id = randomUUID();
     const payload = { kind: 'burst', id, smoke: true, at: new Date().toISOString() };
     const hash = hashPayload(payload);
-    await db
-      .insert(t.receipts)
-      .values({
-        id,
-        kind: 'burst',
-        refId: id,
-        memo: memoText('burst', id, hash),
-        hash,
-        cluster: 'devnet',
-        status: 'queued',
-        createdAt: new Date(),
-      });
+    await db.insert(t.receipts).values({
+      id,
+      kind: 'burst',
+      refId: id,
+      memo: memoText('burst', id, hash),
+      hash,
+      cluster: 'devnet',
+      status: 'queued',
+      createdAt: new Date(),
+    });
     let r = await w.receipts.step();
     for (let i = 0; i < 5 && r !== 'sent'; i++) r = await w.receipts.step();
     const [row] = await db.select().from(t.receipts).where(sql`id = ${id}`);

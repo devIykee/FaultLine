@@ -18,7 +18,11 @@ export function ReceiptLine({ receipt, kind }: { receipt: FeedItem['receipt']; k
       <span className={`dot ${receipt.status === 'confirmed' ? 'bg-green' : 'bg-bars'}`} />
       {receipt.status === 'confirmed' && receipt.confirmedAt ? (
         <Link href={`/receipts/${receipt.id}`} className="hover:underline">
-          Recorded on Solana at <Time ms={receipt.confirmedAt} mode={Date.now() - receipt.confirmedAt > 86_400_000 ? 'datetime' : 'clock'} />
+          Recorded on Solana at{' '}
+          <Time
+            ms={receipt.confirmedAt}
+            mode={Date.now() - receipt.confirmedAt > 86_400_000 ? 'datetime' : 'clock'}
+          />
         </Link>
       ) : (
         <span>Recording on Solana</span>
@@ -52,7 +56,10 @@ function Card({ it, watched }: { it: FeedItem; watched: boolean }) {
         <Link className="btn btn-dark !min-h-[42px] !px-4 !text-[13px]" href={it.href}>
           {k.cta}
         </Link>
-        <WatchButton item={{ key: it.key, label: it.title, href: it.href }} className="btn btn-ghost !min-h-[42px] !px-4 !text-[13px]" />
+        <WatchButton
+          item={{ key: it.key, label: it.title, href: it.href }}
+          className="btn btn-ghost !min-h-[42px] !px-4 !text-[13px]"
+        />
       </div>
       <ReceiptLine receipt={it.receipt} kind={k.label} />
     </article>
@@ -65,9 +72,13 @@ export function WorthALook({ items, emptyText }: { items: FeedItem[]; emptyText:
   const watchedKeys = new Set(list.map((w) => w.key));
   // Watched markets (token or exchange) pin their signal too.
   const watchedHrefs = list.map((w) => w.href);
-  const isWatched = (it: FeedItem) => watchedKeys.has(it.key) || watchedHrefs.some((h) => h.startsWith(it.href.split('?')[0]!));
+  const isWatched = (it: FeedItem) =>
+    watchedKeys.has(it.key) || watchedHrefs.some((h) => h.startsWith(it.href.split('?')[0]!));
   const sorted = [...items].sort((a, b) => Number(isWatched(b)) - Number(isWatched(a)));
-  const missing = list.filter((w) => !items.some((it) => it.key === w.key) && !items.some((it) => w.href.startsWith(it.href.split('?')[0]!)));
+  const missing = list.filter(
+    (w) =>
+      !items.some((it) => it.key === w.key) && !items.some((it) => w.href.startsWith(it.href.split('?')[0]!)),
+  );
   return (
     <div className="flex flex-col gap-4">
       {missing.length > 0 && (

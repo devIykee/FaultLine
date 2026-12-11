@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { placeFlags } from './band.js';
 import { slowdownFactor } from './credits.js';
 import { formatPct, formatUsd } from './format.js';
 import { applyGate } from './gate.js';
@@ -17,7 +18,6 @@ import {
 import { initialRift, isPersistent, type RiftState, stepRift } from './rifts.js';
 import { burstChecks } from './scoring.js';
 import { medianIqr, normalInterval, proportionInterval, wilsonInterval } from './stats.js';
-import { placeFlags } from './band.js';
 
 describe('alert gate', () => {
   const ok = { inBurstNow: true, tokens: 37, distinctCreators: 21, creatorsKnown: 37, magnitude: 5.3 };
@@ -331,8 +331,14 @@ describe('review fixes', () => {
   it('judges the creator ratio on known creators while info is incomplete', async () => {
     const { applyGate } = await import('./gate.js');
     // 300 tokens, info for 60 so far, 40 distinct creators: 40/60 passes; 40/300 would not.
-    expect(applyGate({ inBurstNow: true, tokens: 300, distinctCreators: 40, creatorsKnown: 60, magnitude: 5 }).pass).toBe(true);
-    expect(applyGate({ inBurstNow: true, tokens: 300, distinctCreators: 40, creatorsKnown: 300, magnitude: 5 }).pass).toBe(false);
+    expect(
+      applyGate({ inBurstNow: true, tokens: 300, distinctCreators: 40, creatorsKnown: 60, magnitude: 5 })
+        .pass,
+    ).toBe(true);
+    expect(
+      applyGate({ inBurstNow: true, tokens: 300, distinctCreators: 40, creatorsKnown: 300, magnitude: 5 })
+        .pass,
+    ).toBe(false);
   });
   it('closes a rift after three rounds with no data', async () => {
     const { initialRift, stepRift, missRift } = await import('./rifts.js');

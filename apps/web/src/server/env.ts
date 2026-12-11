@@ -6,7 +6,9 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL || undefined,
   coingeckoKey: process.env.COINGECKO_API_KEY || undefined,
   jupiterKey: process.env.JUPITER_API_KEY || undefined,
-  receiptsCluster: (process.env.RECEIPTS_CLUSTER === 'mainnet-beta' ? 'mainnet-beta' : 'devnet') as 'devnet' | 'mainnet-beta',
+  receiptsCluster: (process.env.RECEIPTS_CLUSTER === 'mainnet-beta' ? 'mainnet-beta' : 'devnet') as
+    | 'devnet'
+    | 'mainnet-beta',
   mainnetRpc: process.env.SOLANA_RPC_URL || undefined,
   devnetRpc: process.env.DEVNET_RPC_URL || 'https://api.devnet.solana.com',
   attestorAddress: process.env.ATTESTOR_ADDRESS || undefined,

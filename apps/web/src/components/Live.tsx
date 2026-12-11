@@ -9,13 +9,16 @@ export interface BinEvent {
 type BinListener = (b: BinEvent) => void;
 type FeedListener = (e: { kind: string; refId: string; payload: Record<string, unknown> | null }) => void;
 
-const Ctx = createContext<{ onBin: (l: BinListener) => () => void; onFeed: (l: FeedListener) => () => void }>({
-  onBin: () => () => {},
-  onFeed: () => () => {},
-});
+const Ctx = createContext<{ onBin: (l: BinListener) => () => void; onFeed: (l: FeedListener) => () => void }>(
+  {
+    onBin: () => () => {},
+    onFeed: () => () => {},
+  },
+);
 
 const ANNOUNCE: Record<string, (p: Record<string, unknown>) => string> = {
-  burst_detected: (p) => `New launch burst: ${p.label ?? 'a theme'} at M${Number(p.magnitude ?? 0).toFixed(1)}.`,
+  burst_detected: (p) =>
+    `New launch burst: ${p.label ?? 'a theme'} at M${Number(p.magnitude ?? 0).toFixed(1)}.`,
   rift_opened: (p) => `New price rift in ${p.fiat ?? 'a currency'}.`,
   rift_closed: (p) => `The ${p.fiat ?? ''} rift closed.`,
   burst_ended: (p) => `The ${p.label ?? ''} burst ended.`,
@@ -51,7 +54,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       for (const l of bins.current) l(b);
     });
     es.addEventListener('feed', (e) => {
-      const ev = JSON.parse((e as MessageEvent).data) as { kind: string; refId: string; payload: Record<string, unknown> | null };
+      const ev = JSON.parse((e as MessageEvent).data) as {
+        kind: string;
+        refId: string;
+        payload: Record<string, unknown> | null;
+      };
       for (const l of feeds.current) l(ev);
       const say = ANNOUNCE[ev.kind];
       if (say && Date.now() - lastAnnounce.current >= 10_000) {

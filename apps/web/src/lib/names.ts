@@ -10,5 +10,6 @@ const DEX: Record<string, string> = {
   orca: 'Orca',
   'letsbonk-fun': 'Bonk.fun',
 };
-export const dexName = (id: string | null | undefined) => (id ? (DEX[id] ?? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())) : 'a DEX');
+export const dexName = (id: string | null | undefined) =>
+  id ? (DEX[id] ?? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())) : 'a DEX';
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;

@@ -1,5 +1,5 @@
 /** Price reaction since detection and the summary sentence for "Where it trades" (B8 step 8b). */
-import { formatPct, formatClock } from './format.js';
+import { formatClock, formatPct } from './format.js';
 
 export function changeSince(
   priceAt: number | null | undefined,

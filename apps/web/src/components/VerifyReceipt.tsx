@@ -4,7 +4,15 @@ import { useState } from 'react';
 import { CheckDraw, MorphText, Spinner } from './Tray';
 
 type Result =
-  | { status: 'match' | 'mismatch' | 'not_found' | 'no_memo'; onChainMemo: string | null; expectedHash: string; onChainHash: string | null; slot: number | null; blockTime: number | null; explorer: string }
+  | {
+      status: 'match' | 'mismatch' | 'not_found' | 'no_memo';
+      onChainMemo: string | null;
+      expectedHash: string;
+      onChainHash: string | null;
+      slot: number | null;
+      blockTime: number | null;
+      explorer: string;
+    }
   | { status: 'sample' | 'not_sent' }
   | { error: string };
 
@@ -37,7 +45,9 @@ export function VerifyReceipt({ id }: { id: string }) {
     <div>
       <button type="button" className="btn btn-dark h-11 px-5" onClick={go} disabled={busy}>
         {busy && <Spinner />}
-        <MorphText text={busy ? 'Checking Solana' : r && 'status' in r ? 'Check again' : 'Check it on Solana'} />
+        <MorphText
+          text={busy ? 'Checking Solana' : r && 'status' in r ? 'Check again' : 'Check it on Solana'}
+        />
       </button>
       <div aria-live="polite" className="mt-3 text-[13.5px]">
         {r && 'error' in r && <p className="callout">{r.error}</p>}

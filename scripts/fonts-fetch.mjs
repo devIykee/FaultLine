@@ -3,12 +3,18 @@
 // The ITF Free Font License allows self-hosting on our own site but not redistributing the files
 // through a repository, so they are fetched at build time and never committed.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const out = 'apps/web/public/fonts';
-const want = ['Satoshi-Variable.woff2', 'Satoshi-Light.woff2', 'Satoshi-Regular.woff2', 'Satoshi-Medium.woff2', 'Satoshi-Bold.woff2'];
+const want = [
+  'Satoshi-Variable.woff2',
+  'Satoshi-Light.woff2',
+  'Satoshi-Regular.woff2',
+  'Satoshi-Medium.woff2',
+  'Satoshi-Bold.woff2',
+];
 if (want.every((f) => existsSync(join(out, f)))) {
   console.log('fonts:fetch: Satoshi already present');
   process.exit(0);

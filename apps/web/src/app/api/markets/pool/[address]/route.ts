@@ -13,10 +13,13 @@ const q = z.object({ burst: z.uuid() });
 export async function GET(req: Request, { params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
   const p = q.safeParse(Object.fromEntries(new URL(req.url).searchParams));
-  if (!p.success || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) return jsonError(new Error('Send a pool address and ?burst={id}.'), 400);
+  if (!p.success || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address))
+    return jsonError(new Error('Send a pool address and ?burst={id}.'), 400);
   try {
     const m = await poolMarket(await getDb(), p.data.burst, address);
-    return m ? NextResponse.json(m) : NextResponse.json({ error: 'No such market for this burst.' }, { status: 404 });
+    return m
+      ? NextResponse.json(m)
+      : NextResponse.json({ error: 'No such market for this burst.' }, { status: 404 });
   } catch (e) {
     return jsonError(e);
   }

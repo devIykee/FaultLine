@@ -3,8 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { geoArea, geoEqualEarth, geoGraticule, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import { feature } from 'topojson-client';
 import { COUNTRY_IDS } from '../src/lib/currencies.js';
 
 const require = createRequire(import.meta.url);
@@ -38,7 +38,11 @@ for (const f of world.features) {
   let best: Feature<Polygon> | null = null;
   let bestArea = -1;
   for (const p of polys) {
-    const g: Feature<Polygon> = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: p } };
+    const g: Feature<Polygon> = {
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates: p },
+    };
     const a = geoArea(g);
     if (a > bestArea) [best, bestArea] = [g, a];
   }
@@ -53,4 +57,6 @@ writeFileSync(
   `${JSON.stringify({ width: W, height, top, graticule: shift(path(geoGraticule().step([20, 20])()) ?? ''), land, countries })}\n`,
 );
 writeFileSync(new URL('../src/map/anchors.json', import.meta.url), `${JSON.stringify(anchors, null, 1)}\n`);
-console.log(`map: ${W}×${height}, ${Object.keys(countries).length} countries, land ${(land.length / 1024).toFixed(0)} KB`);
+console.log(
+  `map: ${W}×${height}, ${Object.keys(countries).length} countries, land ${(land.length / 1024).toFixed(0)} KB`,
+);

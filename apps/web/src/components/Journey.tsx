@@ -39,7 +39,10 @@ export function JourneyBar({ current, links = {} }: JourneyProps) {
                 {s.n}
               </i>
               <span>{s.name}</span>
-              <span className="sr-only">: {s.hint}{isNow ? ' (current step)' : done ? ' (done)' : ''}</span>
+              <span className="sr-only">
+                : {s.hint}
+                {isNow ? ' (current step)' : done ? ' (done)' : ''}
+              </span>
             </>
           );
           const cls = `flex h-9 items-center gap-2 rounded-[10px] border pr-3 pl-1.5 text-[13px] ${isNow ? 'border-rule bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(17,17,17,.04)]' : 'border-transparent'} ${isNow ? '' : done ? 'text-ink-2' : 'text-ink-3'}`;
@@ -60,10 +63,15 @@ export function JourneyBar({ current, links = {} }: JourneyProps) {
         })}
       </ol>
       <div className="min-[1100px]:hidden">
-        <p className="text-[13px] font-medium text-ink-2">{PHONE[current.join(',')] ?? `Step ${first} of 5`}</p>
+        <p className="text-[13px] font-medium text-ink-2">
+          {PHONE[current.join(',')] ?? `Step ${first} of 5`}
+        </p>
         <div className="mt-2 grid grid-cols-5 gap-1" aria-hidden="true">
           {STEPS.map((s) => (
-            <span key={s.n} className={`h-1 rounded-full ${current.includes(s.n) ? 'bg-ink' : s.n < first ? 'bg-ink-3' : 'bg-rule'}`} />
+            <span
+              key={s.n}
+              className={`h-1 rounded-full ${current.includes(s.n) ? 'bg-ink' : s.n < first ? 'bg-ink-3' : 'bg-rule'}`}
+            />
           ))}
         </div>
       </div>

@@ -2,7 +2,7 @@
 import type { G4Message } from '@faultline/coingecko';
 import { normalizeName, type ThemeIndex } from '@faultline/core';
 import { t } from '@faultline/db';
-import { and, eq, isNull, lt, sql, desc } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { Ctx } from './ctx.js';
 
 export const BIN_MS = 10_000;

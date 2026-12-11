@@ -1,5 +1,10 @@
 'use client';
-import { getBase64EncodedWireTransaction, getBase64Encoder, getTransactionDecoder, type Transaction } from '@solana/kit';
+import {
+  getBase64EncodedWireTransaction,
+  getBase64Encoder,
+  getTransactionDecoder,
+  type Transaction,
+} from '@solana/kit';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { useState } from 'react';
 import { AutoHeight, CheckDraw, MorphText, Spinner, Tray } from './Tray';
@@ -27,7 +32,9 @@ type Step =
 
 const fmtAmount = (raw: string, d: number) => {
   const v = Number(raw) / 10 ** d;
-  return v >= 1000 ? Math.floor(v).toLocaleString('en-US') : v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+  return v >= 1000
+    ? Math.floor(v).toLocaleString('en-US')
+    : v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
 };
 
 /** Jupiter swap from SOL: order, review, sign, execute, result (B10 "Swap"). */
@@ -52,13 +59,34 @@ export function Swap({
   const [amount, setAmount] = useState(String(defaultSol));
   const [step, setStep] = useState<Step>({ s: 'idle' });
   return client ? (
-    <WithWallet {...{ client, amount, setAmount, step, setStep, outputMint, outputSymbol, warnings, cta, note, dark }} />
+    <WithWallet
+      {...{ client, amount, setAmount, step, setStep, outputMint, outputSymbol, warnings, cta, note, dark }}
+    />
   ) : (
-    <Form {...{ amount, setAmount, step, setStep, outputMint, outputSymbol, warnings, cta, note, dark, taker: null, signer: null }} />
+    <Form
+      {...{
+        amount,
+        setAmount,
+        step,
+        setStep,
+        outputMint,
+        outputSymbol,
+        warnings,
+        cta,
+        note,
+        dark,
+        taker: null,
+        signer: null,
+      }}
+    />
   );
 }
 
-function WithWallet(p: Omit<Parameters<typeof Form>[0], 'taker' | 'signer'> & { client: NonNullable<ReturnType<typeof useWalletClient>> }) {
+function WithWallet(
+  p: Omit<Parameters<typeof Form>[0], 'taker' | 'signer'> & {
+    client: NonNullable<ReturnType<typeof useWalletClient>>;
+  },
+) {
   const connected = useConnectedWallet(p.client);
   return <Form {...p} taker={connected?.account.address ?? null} signer={connected?.signer ?? null} />;
 }
@@ -104,10 +132,19 @@ function Form({
       body: JSON.stringify({ outputMint, amountSol: sol, ...(taker ? { taker } : {}) }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
-    if (!r || !r.ok) {
-      if (j.error === 'no_route') return setStep({ s: 'error', noRoute: true, msg: 'No route for this token yet. Try again in a minute or open it on Jupiter.' });
-      if (j.error === 'busy') return setStep({ s: 'error', msg: 'Jupiter is busy right now. Try again in a few seconds.' });
-      return setStep({ s: 'error', msg: j.error ?? 'Could not get a quote. Check your connection and try again.' });
+    if (!r?.ok) {
+      if (j.error === 'no_route')
+        return setStep({
+          s: 'error',
+          noRoute: true,
+          msg: 'No route for this token yet. Try again in a minute or open it on Jupiter.',
+        });
+      if (j.error === 'busy')
+        return setStep({ s: 'error', msg: 'Jupiter is busy right now. Try again in a few seconds.' });
+      return setStep({
+        s: 'error',
+        msg: j.error ?? 'Could not get a quote. Check your connection and try again.',
+      });
     }
     setStep({ s: 'review', q: j as Quote });
   }
@@ -128,14 +165,31 @@ function Form({
         signed = { ...tx, signatures: { ...tx.signatures, ...sigs } } as Transaction;
       }
       setStep({ s: 'sending', q });
-      const wire = getBase64EncodedWireTransaction(signed as Parameters<typeof getBase64EncodedWireTransaction>[0]);
-      const r = await fetch('/api/swap/execute', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ signedTransaction: wire, requestId: q.requestId }) });
+      const wire = getBase64EncodedWireTransaction(
+        signed as Parameters<typeof getBase64EncodedWireTransaction>[0],
+      );
+      const r = await fetch('/api/swap/execute', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ signedTransaction: wire, requestId: q.requestId }),
+      });
       const j = await r.json().catch(() => ({}));
       if (j.status === 'Success') setStep({ s: 'done', signature: j.signature, explorer: j.explorer });
-      else setStep({ s: 'error', msg: j.error ?? 'The swap did not go through. Nothing was taken from your wallet unless your wallet history shows it.' });
+      else
+        setStep({
+          s: 'error',
+          msg:
+            j.error ??
+            'The swap did not go through. Nothing was taken from your wallet unless your wallet history shows it.',
+        });
     } catch (e) {
       const msg = (e as Error).message ?? '';
-      setStep({ s: 'error', msg: /reject|denied|cancel/i.test(msg) ? 'You cancelled in your wallet. Nothing was sent.' : 'Signing failed in your wallet. Try again.' });
+      setStep({
+        s: 'error',
+        msg: /reject|denied|cancel/i.test(msg)
+          ? 'You cancelled in your wallet. Nothing was sent.'
+          : 'Signing failed in your wallet. Try again.',
+      });
     }
   }
 
@@ -143,7 +197,15 @@ function Form({
   const back = () => setStep({ s: 'idle' });
   const busy = step.s === 'quoting' || step.s === 'signing' || step.s === 'sending';
   const label =
-    step.s === 'quoting' ? 'Getting a quote' : step.s === 'signing' ? 'Waiting for your wallet' : step.s === 'sending' ? 'Sending' : q ? 'Confirm in wallet' : cta;
+    step.s === 'quoting'
+      ? 'Getting a quote'
+      : step.s === 'signing'
+        ? 'Waiting for your wallet'
+        : step.s === 'sending'
+          ? 'Sending'
+          : q
+            ? 'Confirm in wallet'
+            : cta;
 
   return (
     <AutoHeight>
@@ -188,9 +250,14 @@ function Form({
               {fmtAmount(q.minOut, q.outDecimals)} {outputSymbol}
             </dd>
             <dt className="text-ink-3">Price impact</dt>
-            <dd className="text-right">{q.priceImpactPct == null ? 'Not given' : `about ${q.priceImpactPct.toFixed(1)}%`}</dd>
+            <dd className="text-right">
+              {q.priceImpactPct == null ? 'Not given' : `about ${q.priceImpactPct.toFixed(1)}%`}
+            </dd>
             <dt className="text-ink-3">Fees</dt>
-            <dd className="text-right">{q.feeBps != null ? `${(q.feeBps / 100).toFixed(2)}% Jupiter fee` : 'In the quote'}, plus a network fee</dd>
+            <dd className="text-right">
+              {q.feeBps != null ? `${(q.feeBps / 100).toFixed(2)}% Jupiter fee` : 'In the quote'}, plus a
+              network fee
+            </dd>
             <dt className="text-ink-3">Route</dt>
             <dd className="text-right">
               {q.route}, {q.hops === 1 ? 'one hop' : `${q.hops} hops`}
@@ -206,7 +273,12 @@ function Form({
               <button type="button" className="btn btn-ghost h-11" onClick={back} disabled={busy}>
                 Cancel
               </button>
-              <button type="button" className="btn btn-dark h-11" disabled={step.s !== 'review'} onClick={() => confirm(q)}>
+              <button
+                type="button"
+                className="btn btn-dark h-11"
+                disabled={step.s !== 'review'}
+                onClick={() => confirm(q)}
+              >
                 {busy && <Spinner />}
                 <MorphText text={label} />
               </button>
@@ -222,7 +294,9 @@ function Form({
           <label className="block text-[12.5px] text-ink-3" htmlFor="pay">
             You pay
           </label>
-          <div className={`mt-1.5 flex h-12 items-center rounded-xl border px-4 focus-within:border-ink ${box}`}>
+          <div
+            className={`mt-1.5 flex h-12 items-center rounded-xl border px-4 focus-within:border-ink ${box}`}
+          >
             <input
               id="pay"
               inputMode="decimal"
@@ -243,7 +317,12 @@ function Form({
               {warnings.length} safety warning{warnings.length === 1 ? '' : 's'}: {warnings.join('; ')}.
             </p>
           )}
-          <button type="button" className="btn btn-dark mt-4 h-11 w-full" disabled={!valid || busy} onClick={review}>
+          <button
+            type="button"
+            className="btn btn-dark mt-4 h-11 w-full"
+            disabled={!valid || busy}
+            onClick={review}
+          >
             {busy && <Spinner />}
             <MorphText text={label} />
           </button>

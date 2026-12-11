@@ -1,4 +1,4 @@
-import "server-only";
+import 'server-only';
 import type { Db } from '@faultline/db';
 import type { SQL } from 'drizzle-orm';
 

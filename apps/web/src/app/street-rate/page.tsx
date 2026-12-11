@@ -11,11 +11,18 @@ import { getDb } from '@/server/db';
 import { streetRate, vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Street Rate', description: 'Where a dollar coin costs more or less than the global price, by currency.' };
+export const metadata: Metadata = {
+  title: 'Street Rate',
+  description: 'Where a dollar coin costs more or less than the global price, by currency.',
+};
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
-export default async function StreetRatePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function StreetRatePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const coin = coinParam((await searchParams).coin);
   const db = await getDb();
   const now = Date.now();
@@ -31,7 +38,8 @@ export default async function StreetRatePage({ searchParams }: { searchParams: P
             {count} {rifts === 1 ? 'rift is' : 'rifts are'} open.
           </h1>
           <p className="mt-2 max-w-[640px] text-[15px] text-ink-2">
-            What {sym} costs in each currency against the global price, across {sr.rows.length} currencies with enough trading.
+            What {sym} costs in each currency against the global price, across {sr.rows.length} currencies
+            with enough trading.
             {sr.takenAt ? (
               <>
                 {' '}
@@ -55,8 +63,17 @@ export default async function StreetRatePage({ searchParams }: { searchParams: P
         <h2 id="all" className="h2">
           Every currency
         </h2>
-        <p className="sub mb-3">Premium is the middle exchange price against the global price, before costs. Net is what $1,000 leaves at the best exchange after every cost.</p>
-        {sr.rows.length ? <RateTable rows={sr.rows} coin={coin} now={now} /> : <p className="text-[13.5px] text-ink-2">No prices yet. The first snapshot lands within five minutes of the worker starting.</p>}
+        <p className="sub mb-3">
+          Premium is the middle exchange price against the global price, before costs. Net is what $1,000
+          leaves at the best exchange after every cost.
+        </p>
+        {sr.rows.length ? (
+          <RateTable rows={sr.rows} coin={coin} now={now} />
+        ) : (
+          <p className="text-[13.5px] text-ink-2">
+            No prices yet. The first snapshot lands within five minutes of the worker starting.
+          </p>
+        )}
         <p className="source">Exchange prices from CoinGecko tickers, global price from CoinGecko.</p>
       </section>
     </Shell>

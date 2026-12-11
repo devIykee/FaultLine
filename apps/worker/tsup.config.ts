@@ -11,7 +11,9 @@ export default defineConfig({
   external: ['@electric-sql/pglite'],
   sourcemap: true,
   // Bundled CommonJS dependencies (ws, pino, postgres) call require() for Node built-ins.
-  banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  banner: {
+    js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",
+  },
   clean: true,
   // Migrations are read from disk at start; copy them next to the bundle.
   onSuccess: 'rm -rf dist/drizzle && cp -r ../../packages/db/drizzle dist/drizzle',

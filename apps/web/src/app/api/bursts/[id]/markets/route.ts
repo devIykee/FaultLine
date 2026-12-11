@@ -16,7 +16,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const b = await burstById(db, id.data);
     if (!b) return NextResponse.json({ error: 'No such burst.' }, { status: 404 });
     // `burst` lets alert checks (theme trends) read the same response.
-    return NextResponse.json({ burst: { id: b.id, gtTrendingAt: b.gtTrendingAt }, ...(await burstMarkets(db, b.id)) });
+    return NextResponse.json({
+      burst: { id: b.id, gtTrendingAt: b.gtTrendingAt },
+      ...(await burstMarkets(db, b.id)),
+    });
   } catch (e) {
     return jsonError(e);
   }

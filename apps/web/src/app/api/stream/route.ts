@@ -34,7 +34,10 @@ export async function GET(req: Request) {
       timers.push(
         setInterval(async () => {
           try {
-            const r = await rows(db, sql`select bin_start, total from launch_bins order by bin_start desc limit 2`);
+            const r = await rows(
+              db,
+              sql`select bin_start, total from launch_bins order by bin_start desc limit 2`,
+            );
             for (const x of r.reverse()) {
               const b = ms(x.bin_start);
               if (b < lastBin) continue;

@@ -3,7 +3,14 @@ import type { ReceiptInfo } from '@/server/types';
 import { Time } from './Time';
 
 /** "Burst recorded on Solana at 17:19:41. View receipt" (or "Recording on Solana" before it confirms). */
-export function ReceiptNote({ receipt, what }: { receipt: ReceiptInfo | null; what: string; light?: boolean }) {
+export function ReceiptNote({
+  receipt,
+  what,
+}: {
+  receipt: ReceiptInfo | null;
+  what: string;
+  light?: boolean;
+}) {
   if (!receipt) return null;
   const cls = 'text-[12.5px] text-ink-3';
   if (receipt.status !== 'confirmed' || !receipt.confirmedAt)
@@ -19,7 +26,12 @@ export function ReceiptNote({ receipt, what }: { receipt: ReceiptInfo | null; wh
   return (
     <p className={cls}>
       <span className="dot mr-1.5 bg-green" />
-      {what} recorded on Solana at <Time ms={receipt.confirmedAt} mode={Date.now() - receipt.confirmedAt > 86_400_000 ? 'datetime' : 'seconds'} />.{' '}
+      {what} recorded on Solana at{' '}
+      <Time
+        ms={receipt.confirmedAt}
+        mode={Date.now() - receipt.confirmedAt > 86_400_000 ? 'datetime' : 'seconds'}
+      />
+      .{' '}
       <Link className="link" href={`/receipts/${receipt.id}`}>
         View receipt
       </Link>

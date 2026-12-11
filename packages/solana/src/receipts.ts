@@ -1,5 +1,6 @@
 /** Writes memo receipts with the attestor key and verifies them from the chain. Worker-only for writing. */
-import { getAddMemoInstruction } from '@solana-program/memo';
+
+import { hashPayload, memoFromLogs, parseMemo } from '@faultline/core';
 import {
   appendTransactionMessageInstruction,
   createKeyPairSignerFromBytes,
@@ -15,7 +16,7 @@ import {
   signTransactionMessageWithSigners,
   signature as toSignature,
 } from '@solana/kit';
-import { hashPayload, memoFromLogs, parseMemo } from '@faultline/core';
+import { getAddMemoInstruction } from '@solana-program/memo';
 
 export async function loadAttestor(base58Secret: string): Promise<KeyPairSigner> {
   return createKeyPairSignerFromBytes(getBase58Encoder().encode(base58Secret));

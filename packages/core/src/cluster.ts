@@ -85,13 +85,13 @@ export class ThemeIndex {
 
   private indexRep(id: string, r: ThemeRep): void {
     for (const g of ngrams(r.joined, r.cjk ? 2 : 3)) {
-      let s = this.gramIndex.get(g);
-      if (!s) this.gramIndex.set(g, (s = new Set()));
+      const s = this.gramIndex.get(g) ?? new Set<string>();
+      this.gramIndex.set(g, s);
       s.add(id);
     }
     for (const w of r.words) {
-      let s = this.wordIndex.get(w);
-      if (!s) this.wordIndex.set(w, (s = new Set()));
+      const s = this.wordIndex.get(w) ?? new Set<string>();
+      this.wordIndex.set(w, s);
       s.add(id);
     }
   }

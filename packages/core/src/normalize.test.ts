@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ThemeIndex, similarity } from './cluster.js';
+import { similarity, ThemeIndex } from './cluster.js';
 import { normalizeName } from './normalize.js';
 
 describe('normalizeName', () => {

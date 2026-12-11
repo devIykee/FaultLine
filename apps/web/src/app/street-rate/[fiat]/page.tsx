@@ -17,14 +17,20 @@ import { riftPage } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ fiat: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = {
+  params: Promise<{ fiat: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { fiat } = await params;
   const coin = coinParam((await searchParams).coin);
   const p = await riftPage(await getDb(), fiat, coin).catch(() => null);
   if (!p) return {};
-  return { title: `${currency(p.fiat).country} ${formatPct(p.rawPremium, { sign: true, digits: 1 })}`, description: `What ${coinSymbol(coin)} costs in ${currency(p.fiat).plural} against the global price.` };
+  return {
+    title: `${currency(p.fiat).country} ${formatPct(p.rawPremium, { sign: true, digits: 1 })}`,
+    description: `What ${coinSymbol(coin)} costs in ${currency(p.fiat).plural} against the global price.`,
+  };
 }
 
 export default async function RiftPage({ params, searchParams }: Props) {
@@ -67,9 +73,14 @@ export default async function RiftPage({ params, searchParams }: Props) {
         { label: 'Open for', value: open ? formatDuration(now - open.openedAt) : 'Not open' },
         { label: 'Exchanges', value: formatInt(p.venues.length) },
       ]}
-      journey={{ current: [2, 3], links: { 1: '/', 2: '#investigate', 3: '#connect', ...(exHref ? { 4: exHref } : {}) } }}
+      journey={{
+        current: [2, 3],
+        links: { 1: '/', 2: '#investigate', 3: '#connect', ...(exHref ? { 4: exHref } : {}) },
+      }}
     >
-      <Breadcrumb items={[{ label: 'Signals', href: `/street-rate${q}` }, { label: `${c.country}, ${sym}` }]} />
+      <Breadcrumb
+        items={[{ label: 'Signals', href: `/street-rate${q}` }, { label: `${c.country}, ${sym}` }]}
+      />
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
         <div className="flex min-w-0 flex-col gap-5">
           <section id="investigate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">
@@ -77,11 +88,18 @@ export default async function RiftPage({ params, searchParams }: Props) {
               <p className="kind">
                 <span className={`pill ${p.rawPremium >= 0 ? 'pill-coral' : 'pill-blue'}`}>
                   <span className={`dot ${p.rawPremium >= 0 ? 'bg-coral' : 'bg-blue'}`} />
-                  {open ? (open.persistent ? 'Lasting rift' : 'Price rift') : p.rawPremium >= 0 ? 'Price gap' : 'Discount'}
+                  {open
+                    ? open.persistent
+                      ? 'Lasting rift'
+                      : 'Price rift'
+                    : p.rawPremium >= 0
+                      ? 'Price gap'
+                      : 'Discount'}
                 </span>
                 {open ? (
                   <>
-                    open for {formatDuration(now - open.openedAt)}, since <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'datetime' : 'clock'} />
+                    open for {formatDuration(now - open.openedAt)}, since{' '}
+                    <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'datetime' : 'clock'} />
                   </>
                 ) : (
                   'no rift open'
@@ -115,7 +133,13 @@ export default async function RiftPage({ params, searchParams }: Props) {
               </div>
               <div>
                 <span>Opened</span>
-                <b>{open ? <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'date' : 'clock'} /> : '—'}</b>
+                <b>
+                  {open ? (
+                    <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'date' : 'clock'} />
+                  ) : (
+                    '—'
+                  )}
+                </b>
               </div>
               <div>
                 <span>Exchanges quoting {p.fiat}</span>
@@ -124,21 +148,43 @@ export default async function RiftPage({ params, searchParams }: Props) {
             </div>
             <div className="-mx-[22px] border-t border-rule px-[22px] py-5">
               <h2 className="h2">Premium, last 24 hours</h2>
-              <p className="sub mb-3">The middle exchange price against the global price, every five minutes.</p>
+              <p className="sub mb-3">
+                The middle exchange price against the global price, every five minutes.
+              </p>
               <LineChart
                 points={pts}
                 height={240}
                 color="#E5603A"
                 area="rgba(229,96,58,.08)"
                 zero
-                compare={costPct != null ? { value: costPct, label: 'Costs at the best exchange' } : undefined}
+                compare={
+                  costPct != null ? { value: costPct, label: 'Costs at the best exchange' } : undefined
+                }
                 tag={`${formatPct(p.rawPremium, { sign: true, digits: 1 })} now`}
-                marker={open && open.openedAt > (pts[0]?.t ?? 0) ? { t: open.openedAt, label: <>Opened <Time ms={open.openedAt} /></> } : undefined}
+                marker={
+                  open && open.openedAt > (pts[0]?.t ?? 0)
+                    ? {
+                        t: open.openedAt,
+                        label: (
+                          <>
+                            Opened <Time ms={open.openedAt} />
+                          </>
+                        ),
+                      }
+                    : undefined
+                }
                 yTicks={[
                   { v: vmin, label: formatPct(vmin, { sign: true, digits: 1 }) },
                   { v: vmax, label: formatPct(vmax, { sign: true, digits: 1 }) },
                 ]}
-                xLabels={pts.length ? [{ t: pts[0]!.t, label: <Time ms={pts[0]!.t} /> }, { t: pts.at(-1)!.t, label: 'Now' }] : []}
+                xLabels={
+                  pts.length
+                    ? [
+                        { t: pts[0]!.t, label: <Time ms={pts[0]!.t} /> },
+                        { t: pts.at(-1)!.t, label: 'Now' },
+                      ]
+                    : []
+                }
                 ariaLabel={`${sym} premium in ${c.plural} over the last 24 hours, with the cost line at the best exchange`}
               />
             </div>
@@ -156,7 +202,9 @@ export default async function RiftPage({ params, searchParams }: Props) {
                   {rAfter}{' '}
                 </>
               ) : null}
-              {best ? `${best.name} leaves the most after costs.` : 'No exchange passes the checks right now.'}
+              {best
+                ? `${best.name} leaves the most after costs.`
+                : 'No exchange passes the checks right now.'}
             </p>
             <div className="scroll-x mt-4">
               <table className="tbl min-w-[680px]">
@@ -175,16 +223,27 @@ export default async function RiftPage({ params, searchParams }: Props) {
                   {p.venues.map((v, i) => (
                     <tr key={v.exchangeId}>
                       <td>
-                        <Link className={`link ${i === 0 ? 'font-medium' : ''}`} href={`/street-rate/${p.fiat.toLowerCase()}/exchange/${v.exchangeId}${q}`}>
+                        <Link
+                          className={`link ${i === 0 ? 'font-medium' : ''}`}
+                          href={`/street-rate/${p.fiat.toLowerCase()}/exchange/${v.exchangeId}${q}`}
+                        >
                           {v.name}
                         </Link>
                         {i === 0 && <span className="pill pill-coral ml-2 !h-[22px]">Leaves the most</span>}
                       </td>
                       <td className="r">{v.last.toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
                       <td className="r">{formatPrice(v.lastUsd)}</td>
-                      <td className={`r font-medium ${v.rawPremium >= 0 ? 'text-coral-ink' : 'text-blue-ink'}`}>{formatPct(v.rawPremium, { sign: true, digits: 1 })}</td>
-                      <td className="r text-ink-2">{v.spreadPct == null ? '—' : formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}</td>
-                      <td className="r text-ink-2">{v.depthDownUsd == null ? '—' : formatUsd(v.depthDownUsd, { digits: 0 })}</td>
+                      <td
+                        className={`r font-medium ${v.rawPremium >= 0 ? 'text-coral-ink' : 'text-blue-ink'}`}
+                      >
+                        {formatPct(v.rawPremium, { sign: true, digits: 1 })}
+                      </td>
+                      <td className="r text-ink-2">
+                        {v.spreadPct == null ? '—' : formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}
+                      </td>
+                      <td className="r text-ink-2">
+                        {v.depthDownUsd == null ? '—' : formatUsd(v.depthDownUsd, { digits: 0 })}
+                      </td>
                       <td className="r font-medium">{formatUsd(v.costs.net, { sign: true, digits: 2 })}</td>
                     </tr>
                   ))}
@@ -193,7 +252,10 @@ export default async function RiftPage({ params, searchParams }: Props) {
             </div>
             <p className="source">
               {c.plural.charAt(0).toUpperCase() + c.plural.slice(1)} converted
-              {p.fxRef ? ` at CoinGecko's reference rate, 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}` : ' by CoinGecko'}. Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} />.
+              {p.fxRef
+                ? ` at CoinGecko's reference rate, 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}`
+                : ' by CoinGecko'}
+              . Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} />.
             </p>
           </section>
         </div>
@@ -209,9 +271,15 @@ export default async function RiftPage({ params, searchParams }: Props) {
             {best && exHref ? (
               <>
                 <p className="mt-2 text-[13.5px] opacity-95">
-                  {best.name}: a {formatPct(best.rawPremium, { sign: false, digits: 1 })} gap ({formatUsd(best.costs.gross, { digits: 2 })}) minus {formatUsd(best.costs.total, { digits: 2 })} of costs leaves{' '}
+                  {best.name}: a {formatPct(best.rawPremium, { sign: false, digits: 1 })} gap (
+                  {formatUsd(best.costs.gross, { digits: 2 })}) minus{' '}
+                  {formatUsd(best.costs.total, { digits: 2 })} of costs leaves{' '}
                   {formatUsd(best.costs.net, { digits: 2 })}.
-                  {!routable ? (coin === 'bitcoin' ? ' BTC has no route over Solana.' : ' Discounts have no route yet.') : ''}
+                  {!routable
+                    ? coin === 'bitcoin'
+                      ? ' BTC has no route over Solana.'
+                      : ' Discounts have no route yet.'
+                    : ''}
                 </p>
                 <Link className="btn btn-dark mt-5 h-12 w-full" href={exHref}>
                   Open the {best.name} market
@@ -221,7 +289,11 @@ export default async function RiftPage({ params, searchParams }: Props) {
               <p className="mt-2 text-[13.5px] opacity-95">No exchange passes the checks right now.</p>
             )}
             <WatchButton
-              item={{ key: `rift:${coin}:${p.fiat}`, label: `${c.country}, ${sym}`, href: `/street-rate/${p.fiat.toLowerCase()}${q}` }}
+              item={{
+                key: `rift:${coin}:${p.fiat}`,
+                label: `${c.country}, ${sym}`,
+                href: `/street-rate/${p.fiat.toLowerCase()}${q}`,
+              }}
               label={open ? 'Watch this rift' : 'Watch this currency'}
               className="btn btn-ghost mt-2.5 h-11 w-full"
             />

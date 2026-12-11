@@ -1,7 +1,17 @@
 import type { ReactNode } from 'react';
 
 /** "How this call will be scored": rendered from the scoring rules in the hashed receipt payload. */
-export function ScoringBox({ intro, head, rows, foot }: { intro: ReactNode; head: string[]; rows: ReactNode[][]; foot: ReactNode }) {
+export function ScoringBox({
+  intro,
+  head,
+  rows,
+  foot,
+}: {
+  intro: ReactNode;
+  head: string[];
+  rows: ReactNode[][];
+  foot: ReactNode;
+}) {
   return (
     <section className="card px-[22px] py-5" aria-labelledby="score">
       <h2 id="score" className="h2">

@@ -34,7 +34,9 @@ export function LineChart({
   color?: string;
   area?: string;
   grid?: string;
-  compare?: { points: Pt[]; label?: string; color?: string } | { value: number; label: string; color?: string };
+  compare?:
+    | { points: Pt[]; label?: string; color?: string }
+    | { value: number; label: string; color?: string };
   volume?: Pt[];
   marker?: { t: number; label: ReactNode };
   tag?: string;
@@ -63,7 +65,8 @@ export function LineChart({
   const plotH = height - top - 24 - volH;
   const x = (t: number) => ((t - t0) / (t1 - t0 || 1)) * W;
   const y = (v: number) => top + (1 - (v - lo) / (hi - lo || 1)) * plotH;
-  const line = (ps: Pt[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join('');
+  const line = (ps: Pt[]) =>
+    ps.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join('');
   const d = line(points);
   const last = points[points.length - 1]!;
   const areaD = `${d}L${x(last.t).toFixed(1)} ${top + plotH}L${x(points[0]!.t).toFixed(1)} ${top + plotH}Z`;
@@ -75,19 +78,67 @@ export function LineChart({
   const children: ReactNode[] = [];
   return (
     <div className="chart-box relative" style={{ ['--w' as string]: W, ['--h' as string]: height }}>
-      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={ariaLabel}>
+      <svg
+        viewBox={`0 0 ${W} ${height}`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+        role="img"
+        aria-label={ariaLabel}
+      >
         {(yTicks ?? []).map((tk) => (
-          <line key={tk.v} x1="0" x2={W} y1={y(tk.v)} y2={y(tk.v)} stroke={grid} strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <line
+            key={tk.v}
+            x1="0"
+            x2={W}
+            y1={y(tk.v)}
+            y2={y(tk.v)}
+            stroke={grid}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
         ))}
-        {zero && <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke={grid} strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+        {zero && (
+          <line
+            x1="0"
+            x2={W}
+            y1={y(0)}
+            y2={y(0)}
+            stroke={grid}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
         <path d={areaD} fill={area} />
         {compare && 'value' in compare && (
-          <line x1="0" x2={W} y1={y(compare.value)} y2={y(compare.value)} stroke={cmpColor} strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+          <line
+            x1="0"
+            x2={W}
+            y1={y(compare.value)}
+            y2={y(compare.value)}
+            stroke={cmpColor}
+            strokeWidth="1.5"
+            strokeDasharray="5 5"
+            vectorEffect="non-scaling-stroke"
+          />
         )}
         {compare && 'points' in compare && compare.points.length > 1 && (
-          <path d={line(compare.points)} fill="none" stroke={cmpColor} strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          <path
+            d={line(compare.points)}
+            fill="none"
+            stroke={cmpColor}
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
+            vectorEffect="non-scaling-stroke"
+          />
         )}
-        <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        <path
+          d={d}
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
         {volume?.map((p) => (
           <rect
             key={p.t}
@@ -99,25 +150,49 @@ export function LineChart({
           />
         ))}
         {marker && (
-          <line x1={x(marker.t)} x2={x(marker.t)} y1={top - 8} y2={height - 20} stroke="#1F9D5C" strokeWidth="1.2" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          <line
+            x1={x(marker.t)}
+            x2={x(marker.t)}
+            y1={top - 8}
+            y2={height - 20}
+            stroke="#1F9D5C"
+            strokeWidth="1.2"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
         )}
       </svg>
       {children}
       {(yTicks ?? []).map((tk) => (
-        <span key={tk.v} className="absolute left-0 -translate-y-full text-[11px]" style={{ top: ypct(y(tk.v)), color: txt }}>
+        <span
+          key={tk.v}
+          className="absolute left-0 -translate-y-full text-[11px]"
+          style={{ top: ypct(y(tk.v)), color: txt }}
+        >
           {tk.label}
         </span>
       ))}
       {compare?.label && (
         <span
           className={`absolute left-1 -translate-y-[calc(100%+3px)] rounded-md px-1.5 py-px text-[11.5px] ${dark ? '' : 'bg-white/85'}`}
-          style={{ top: ypct('value' in compare ? y(compare.value) : y(compare.points[compare.points.length - 1]?.v ?? 0)), color: txt }}
+          style={{
+            top: ypct(
+              'value' in compare ? y(compare.value) : y(compare.points[compare.points.length - 1]?.v ?? 0),
+            ),
+            color: txt,
+          }}
         >
           {compare.label}
         </span>
       )}
       {marker && (
-        <span className="absolute top-0 rounded-md border border-rule bg-white px-2 py-0.5 text-[11px] font-medium text-ink-2" style={{ left: pct(x(marker.t)), transform: x(marker.t) > W * 0.75 ? 'translateX(-100%)' : 'translateX(-10%)' }}>
+        <span
+          className="absolute top-0 rounded-md border border-rule bg-white px-2 py-0.5 text-[11px] font-medium text-ink-2"
+          style={{
+            left: pct(x(marker.t)),
+            transform: x(marker.t) > W * 0.75 ? 'translateX(-100%)' : 'translateX(-10%)',
+          }}
+        >
           {marker.label}
         </span>
       )}
@@ -129,12 +204,20 @@ export function LineChart({
           {tag}
         </span>
       )}
-      <span className="absolute h-2 w-2 rounded-full" style={{ right: '-3px', top: ypct(y(last.v)), transform: 'translateY(-50%)', background: color }} aria-hidden="true" />
+      <span
+        className="absolute h-2 w-2 rounded-full"
+        style={{ right: '-3px', top: ypct(y(last.v)), transform: 'translateY(-50%)', background: color }}
+        aria-hidden="true"
+      />
       {xLabels.map((l, i) => (
         <span
           key={l.t}
           className="absolute bottom-0 text-[11px] whitespace-nowrap"
-          style={{ left: pct(x(l.t)), color: txt, transform: i === 0 ? 'none' : i === xLabels.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}
+          style={{
+            left: pct(x(l.t)),
+            color: txt,
+            transform: i === 0 ? 'none' : i === xLabels.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
+          }}
         >
           {l.label}
         </span>

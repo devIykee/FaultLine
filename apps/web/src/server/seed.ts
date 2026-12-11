@@ -78,7 +78,14 @@ interface BurstSpec {
 const LIVE_BURSTS: BurstSpec[] = [
   {
     label: 'Goblin Chair',
-    words: ['Goblin Chair', 'GoblinChair', 'Goblin Chair Official', 'Chair Goblin', 'Baby Goblin Chair', 'The Goblin Chair'],
+    words: [
+      'Goblin Chair',
+      'GoblinChair',
+      'Goblin Chair Official',
+      'Chair Goblin',
+      'Baby Goblin Chair',
+      'The Goblin Chair',
+    ],
     symbols: ['GOBCHAIR', 'GOBLINCHAIR', 'GCHAIR', 'CHAIRGOBLIN', 'GOBCHAIR2', 'BABYGOB'],
     detectedAgoMin: 12,
     windowMin: 9,
@@ -124,9 +131,30 @@ const LIVE_BURSTS: BurstSpec[] = [
 ];
 
 const HISTORY_THEMES = [
-  'Sad Pepe Banker', 'Dog In Hat', 'Retard Cat', 'Hawk Tuah Bear', 'Trump Kitten', 'Chill Guy Duck', 'Doge Lawyer', 'Pnut Squirrel',
-  'Fartcoin Baby', 'Grumpy Toad', 'Giga Penguin', 'Moo Deng Hippo', 'Elon Frog', 'Sigma Cat', 'Based Bonk', 'Wif Hat Dog',
-  'Mew Cat', 'Popcat Party', 'Michi Cat', 'Goat Prophet', 'Ai Agent Pig', 'Bitcoin Bear', 'Lofi Cat', 'Useless Coin',
+  'Sad Pepe Banker',
+  'Dog In Hat',
+  'Retard Cat',
+  'Hawk Tuah Bear',
+  'Trump Kitten',
+  'Chill Guy Duck',
+  'Doge Lawyer',
+  'Pnut Squirrel',
+  'Fartcoin Baby',
+  'Grumpy Toad',
+  'Giga Penguin',
+  'Moo Deng Hippo',
+  'Elon Frog',
+  'Sigma Cat',
+  'Based Bonk',
+  'Wif Hat Dog',
+  'Mew Cat',
+  'Popcat Party',
+  'Michi Cat',
+  'Goat Prophet',
+  'Ai Agent Pig',
+  'Bitcoin Bear',
+  'Lofi Cat',
+  'Useless Coin',
 ];
 
 export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
@@ -160,13 +188,28 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
     const detectedAt = now - spec.detectedAgoMin * MIN;
     const firstAt = detectedAt - spec.detectLagSec * 1000;
     const creators = Array.from({ length: spec.creators }, () => addr());
-    const members: { address: string; pool: string; symbol: string; name: string; at: number; creator: string }[] = [];
+    const members: {
+      address: string;
+      pool: string;
+      symbol: string;
+      name: string;
+      at: number;
+      creator: string;
+    }[] = [];
     for (let i = 0; i < spec.tokens; i++) {
       // The first launch opens the burst; the rest spread over the window, front-loaded.
       const at = i === 0 ? firstAt : firstAt + Math.floor(spec.windowMin * MIN * rand() ** 1.6);
       const v = i < spec.symbols.length ? i : Math.floor(rand() * spec.symbols.length);
-      const symbol = i < spec.symbols.length ? spec.symbols[v]! : `${spec.symbols[v]}${Math.floor(rand() * 90 + 10)}`;
-      members.push({ address: `${addr(40)}pump`, pool: addr(), symbol, name: spec.words[v % spec.words.length]!, at, creator: i === 0 ? creators[0]! : creators[i % spec.creators]! });
+      const symbol =
+        i < spec.symbols.length ? spec.symbols[v]! : `${spec.symbols[v]}${Math.floor(rand() * 90 + 10)}`;
+      members.push({
+        address: `${addr(40)}pump`,
+        pool: addr(),
+        symbol,
+        name: spec.words[v % spec.words.length]!,
+        at,
+        creator: i === 0 ? creators[0]! : creators[i % spec.creators]!,
+      });
     }
     members.sort((a, b) => a.at - b.at);
     const orig = members[0]!;
@@ -215,7 +258,12 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
       // Snapshots every 2 minutes since detection, so "original against copycats" has a line to draw.
       for (let at = detectedAt + 2 * MIN; at < now - 2 * MIN; at += 2 * MIN) {
         const f = (at - detectedAt) / (now - detectedAt);
-        snaps.push({ poolAddress: m.pool, takenAt: new Date(at), priceUsd: priceAt * (1 + change * Math.sqrt(f) + gauss() * 0.04 * f), reserveUsd: reserve * (0.5 + f / 2) });
+        snaps.push({
+          poolAddress: m.pool,
+          takenAt: new Date(at),
+          priceUsd: priceAt * (1 + change * Math.sqrt(f) + gauss() * 0.04 * f),
+          reserveUsd: reserve * (0.5 + f / 2),
+        });
       }
       snaps.push({
         poolAddress: m.pool,
@@ -224,9 +272,21 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
         reserveUsd: reserve,
         fdvUsd: priceAt * (1 + change) * 1e9,
         priceChange: { m5: gauss() * 5, h1: change * 70, h24: change * 100 },
-        transactions: { h1: { buys: buyers * 2, sells: Math.round(buyers * 1.1), buyers, sellers: isOrig ? 611 : Math.round(buyers * (0.8 + rand())) } },
+        transactions: {
+          h1: {
+            buys: buyers * 2,
+            sells: Math.round(buyers * 1.1),
+            buyers,
+            sellers: isOrig ? 611 : Math.round(buyers * (0.8 + rand())),
+          },
+        },
         volumeUsd: { h1: reserve * 4, h24: isOrig ? 1_210_000 : reserve * 6 },
-        launchpad: { graduationPct: isOrig ? 67 : Math.round(rand() * 30), completed: false, completedAt: null, destinationPool: null },
+        launchpad: {
+          graduationPct: isOrig ? 67 : Math.round(rand() * 30),
+          completed: false,
+          completedAt: null,
+          destinationPool: null,
+        },
       });
       if (isOrig) {
         // Price since launch in 15-second candles, ending at the snapshot price.
@@ -239,7 +299,14 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
           const o = p;
           p = Math.max(1e-8, p + (target - p) * pull + p * gauss() * 0.03);
           const v = Math.round((at < detectedAt + 10 * MIN ? 2200 : 900) * (0.4 + rand()));
-          candles.push([at, o, Math.max(o, p) * (1 + rand() * 0.01), Math.min(o, p) * (1 - rand() * 0.01), p, v]);
+          candles.push([
+            at,
+            o,
+            Math.max(o, p) * (1 + rand() * 0.01),
+            Math.min(o, p) * (1 - rand() * 0.01),
+            p,
+            v,
+          ]);
         }
         candles[candles.length - 1]![4] = end;
         kvRows.push({ key: `ohlcv:${m.pool}`, value: candles, updatedAt: new Date(now) });
@@ -275,7 +342,12 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
       receiptId: id,
     });
     receiptRows.push(sampleReceipt(id, 'burst', hash, detectedAt));
-    feedRows.push({ kind: 'burst_detected', refId: id, createdAt: new Date(detectedAt), payload: { label: spec.label, magnitude: spec.magnitude, tokens: spec.tokens, creators: spec.creators } });
+    feedRows.push({
+      kind: 'burst_detected',
+      refId: id,
+      createdAt: new Date(detectedAt),
+      payload: { label: spec.label, magnitude: spec.magnitude, tokens: spec.tokens, creators: spec.creators },
+    });
     themeRows.push({
       id: themeId,
       label: spec.label,
@@ -288,7 +360,14 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
     });
   }
 
-  for (const [b, n] of counts) binRows.push({ binStart: new Date(b), total: n, launchpadNew: Math.round(n * 0.93), dexNew: n - Math.round(n * 0.93), graduated: rand() < 0.02 ? 1 : 0 });
+  for (const [b, n] of counts)
+    binRows.push({
+      binStart: new Date(b),
+      total: n,
+      launchpadNew: Math.round(n * 0.93),
+      dexNew: n - Math.round(n * 0.93),
+      graduated: rand() < 0.02 ? 1 : 0,
+    });
 
   // ---- Scored history: bursts over the last 3 days with outcomes, for the track record.
   const history = 46;
@@ -332,7 +411,10 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
       receiptId: id,
     });
     receiptRows.push(sampleReceipt(id, 'burst', hash, detectedAt));
-    const horizons: [string, number][] = [['6h', 6], ['24h', 24]];
+    const horizons: [string, number][] = [
+      ['6h', 6],
+      ['24h', 24],
+    ];
     for (const [h, hours] of horizons) {
       if (now - detectedAt < hours * HOUR) continue;
       await db.insert(t.burstOutcomes).values({
@@ -364,13 +446,25 @@ export async function seedFixtures(db: Db, now = Date.now()): Promise<void> {
   await db.insert(t.heartbeats).values({
     worker: 'main',
     beatAt: new Date(now),
-    status: { socket: 'open', sample: true, g4Messages: 0, lastG4At: now, credits: { estimated: 0, slowdown: 1 }, receipts: { queued: 0 } },
+    status: {
+      socket: 'open',
+      sample: true,
+      g4Messages: 0,
+      lastG4At: now,
+      credits: { estimated: 0, slowdown: 1 },
+      receipts: { queued: 0 },
+    },
   });
   await db.insert(t.kv).values({ key: 'fixture_seeded_at', value: now, updatedAt: new Date(now) });
   void liveBurstIds;
 }
 
-function sampleReceipt(id: string, kind: 'burst' | 'rift', hash: string, at: number): typeof t.receipts.$inferInsert {
+function sampleReceipt(
+  id: string,
+  kind: 'burst' | 'rift',
+  hash: string,
+  at: number,
+): typeof t.receipts.$inferInsert {
   return {
     id,
     kind,
@@ -409,21 +503,40 @@ interface CurrencySpec {
 function recordedVenues(fiat: string): { premium: number; venues: VenueSpec[] } | null {
   try {
     const dir = join(process.cwd(), '..', '..', 'fixtures', 'recorded');
-    const rates = JSON.parse(readFileSync(join(dir, 'exchange_rates.json'), 'utf8')).rates as Record<string, { value: number }>;
+    const rates = JSON.parse(readFileSync(join(dir, 'exchange_rates.json'), 'utf8')).rates as Record<
+      string,
+      { value: number }
+    >;
     const usd = rates.usd!.value;
     const fx = rates[fiat.toLowerCase()]!.value / usd;
     const venues: VenueSpec[] = [];
     for (const f of ['tickers_tether_p1', 'tickers_tether_p2']) {
       const body = JSON.parse(readFileSync(join(dir, `${f}.json`), 'utf8')) as {
-        tickers: { base: string; target: string; last: number; market: { name: string; identifier: string }; converted_volume: { usd: number }; bid_ask_spread_percentage: number | null; cost_to_move_down_usd?: number }[];
+        tickers: {
+          base: string;
+          target: string;
+          last: number;
+          market: { name: string; identifier: string };
+          converted_volume: { usd: number };
+          bid_ask_spread_percentage: number | null;
+          cost_to_move_down_usd?: number;
+        }[];
       };
       for (const tk of body.tickers) {
         if (tk.base !== 'USDT' || tk.target !== fiat) continue;
-        venues.push({ id: tk.market.identifier, name: tk.market.name, offset: tk.last / fx - 1, spread: tk.bid_ask_spread_percentage ?? 0.1, volume: tk.converted_volume.usd, depth: tk.cost_to_move_down_usd ?? tk.converted_volume.usd / 40 });
+        venues.push({
+          id: tk.market.identifier,
+          name: tk.market.name,
+          offset: tk.last / fx - 1,
+          spread: tk.bid_ask_spread_percentage ?? 0.1,
+          volume: tk.converted_volume.usd,
+          depth: tk.cost_to_move_down_usd ?? tk.converted_volume.usd / 40,
+        });
       }
     }
     if (!venues.length) return null;
-    const mid = venues.reduce((s, v) => s + v.offset * v.volume, 0) / venues.reduce((s, v) => s + v.volume, 0);
+    const mid =
+      venues.reduce((s, v) => s + v.offset * v.volume, 0) / venues.reduce((s, v) => s + v.volume, 0);
     for (const v of venues) v.offset -= mid;
     return { premium: mid, venues };
   } catch {
@@ -431,42 +544,185 @@ function recordedVenues(fiat: string): { premium: number; venues: VenueSpec[] } 
   }
 }
 
-const made = (id: string, name: string, offset: number, spread: number, volume: number, depth: number): VenueSpec => ({ id, name, offset, spread, volume, depth });
+const made = (
+  id: string,
+  name: string,
+  offset: number,
+  spread: number,
+  volume: number,
+  depth: number,
+): VenueSpec => ({ id, name, offset, spread, volume, depth });
 
 function currencySpecs(): CurrencySpec[] {
   const krw = recordedVenues('KRW');
   const brl = recordedVenues('BRL');
   const eur = recordedVenues('EUR');
   const list: CurrencySpec[] = [
-    { fiat: 'ARS', now: 0.041, dayAgo: 0.012, stepAtHours: 3.2, venues: [made('tango-exchange', 'Tango Exchange', 0.001, 0.6, 3_800_000, 42_000), made('pampa-trade', 'Pampa Trade', 0, 0.9, 1_900_000, 18_500), made('austral-x', 'Austral X', -0.005, 0.8, 1_100_000, 11_200), made('plata-spot', 'Plata Spot', -0.001, 1.4, 640_000, 6_300)] },
-    { fiat: 'VES', now: 0.068, dayAgo: 0.064, persistentDays: 4, venues: [made('caribe-coin', 'Caribe Coin', 0.002, 1.8, 900_000, 9_000), made('orinoco-x', 'Orinoco X', -0.003, 2.2, 420_000, 4_100)] },
-    { fiat: 'NGN', now: 0.027, dayAgo: 0.021, stepAtHours: 9, venues: [made('lagoon-exchange', 'Lagoon Exchange', 0.002, 0.7, 2_600_000, 24_000), made('savanna-trade', 'Savanna Trade', -0.002, 1.1, 1_200_000, 12_000), made('niger-spot', 'Niger Spot', 0, 1.3, 510_000, 5_200)] },
-    { fiat: 'EGP', now: 0.033, dayAgo: 0.03, stepAtHours: 14, venues: [made('nile-spot', 'Nile Spot', 0.001, 0.9, 700_000, 7_400), made('pharos-trade', 'Pharos Trade', -0.002, 1.2, 380_000, 3_900)] },
-    { fiat: 'TRY', now: 0.019, dayAgo: 0.016, venues: [made('bosphorus-x', 'Bosphorus X', 0.001, 0.4, 5_200_000, 60_000), made('anatolia-trade', 'Anatolia Trade', -0.001, 0.5, 2_100_000, 21_000)] },
-    { fiat: 'PKR', now: 0.024, dayAgo: 0.011, stepAtHours: 5.5, venues: [made('indus-spot', 'Indus Spot', 0.001, 0.8, 640_000, 6_100), made('karakoram-x', 'Karakoram X', -0.002, 1.0, 300_000, 3_000)] },
-    { fiat: 'KRW', now: krw?.premium ?? 0.022, dayAgo: (krw?.premium ?? 0.022) - 0.006, stepAtHours: 7, venues: krw?.venues ?? [made('han-river', 'Han River Exchange', 0, 0.1, 50_000_000, 900_000)] },
-    { fiat: 'BRL', now: brl?.premium ?? 0.0045, dayAgo: 0.003, venues: brl?.venues ?? [made('ipanema-x', 'Ipanema X', 0, 0.1, 40_000_000, 500_000)] },
-    { fiat: 'JPY', now: -0.003, dayAgo: -0.002, venues: [made('sakura-exchange', 'Sakura Exchange', 0, 0.2, 9_000_000, 120_000)] },
-    { fiat: 'EUR', now: eur?.premium ?? -0.0003, dayAgo: -0.0002, venues: eur?.venues ?? [made('euro-spot', 'Euro Spot', 0, 0.05, 50_000_000, 800_000)] },
-    { fiat: 'GBP', now: 0.0011, dayAgo: 0.0008, venues: [made('thames-x', 'Thames X', 0, 0.2, 3_000_000, 40_000)] },
-    { fiat: 'UAH', now: 0.009, dayAgo: 0.008, venues: [made('dnipro-trade', 'Dnipro Trade', 0, 0.5, 2_200_000, 20_000)] },
-    { fiat: 'ZAR', now: 0.004, dayAgo: 0.005, venues: [made('cape-exchange', 'Cape Exchange', 0, 0.4, 1_500_000, 16_000)] },
-    { fiat: 'INR', now: 0.031, dayAgo: 0.029, stepAtHours: 20, venues: [made('ganga-x', 'Ganga X', 0.001, 0.6, 4_100_000, 38_000), made('deccan-trade', 'Deccan Trade', -0.001, 0.9, 1_400_000, 14_000)] },
-    { fiat: 'MXN', now: -0.004, dayAgo: -0.003, venues: [made('azteca-spot', 'Azteca Spot', 0, 0.3, 1_800_000, 22_000)] },
+    {
+      fiat: 'ARS',
+      now: 0.041,
+      dayAgo: 0.012,
+      stepAtHours: 3.2,
+      venues: [
+        made('tango-exchange', 'Tango Exchange', 0.001, 0.6, 3_800_000, 42_000),
+        made('pampa-trade', 'Pampa Trade', 0, 0.9, 1_900_000, 18_500),
+        made('austral-x', 'Austral X', -0.005, 0.8, 1_100_000, 11_200),
+        made('plata-spot', 'Plata Spot', -0.001, 1.4, 640_000, 6_300),
+      ],
+    },
+    {
+      fiat: 'VES',
+      now: 0.068,
+      dayAgo: 0.064,
+      persistentDays: 4,
+      venues: [
+        made('caribe-coin', 'Caribe Coin', 0.002, 1.8, 900_000, 9_000),
+        made('orinoco-x', 'Orinoco X', -0.003, 2.2, 420_000, 4_100),
+      ],
+    },
+    {
+      fiat: 'NGN',
+      now: 0.027,
+      dayAgo: 0.021,
+      stepAtHours: 9,
+      venues: [
+        made('lagoon-exchange', 'Lagoon Exchange', 0.002, 0.7, 2_600_000, 24_000),
+        made('savanna-trade', 'Savanna Trade', -0.002, 1.1, 1_200_000, 12_000),
+        made('niger-spot', 'Niger Spot', 0, 1.3, 510_000, 5_200),
+      ],
+    },
+    {
+      fiat: 'EGP',
+      now: 0.033,
+      dayAgo: 0.03,
+      stepAtHours: 14,
+      venues: [
+        made('nile-spot', 'Nile Spot', 0.001, 0.9, 700_000, 7_400),
+        made('pharos-trade', 'Pharos Trade', -0.002, 1.2, 380_000, 3_900),
+      ],
+    },
+    {
+      fiat: 'TRY',
+      now: 0.019,
+      dayAgo: 0.016,
+      venues: [
+        made('bosphorus-x', 'Bosphorus X', 0.001, 0.4, 5_200_000, 60_000),
+        made('anatolia-trade', 'Anatolia Trade', -0.001, 0.5, 2_100_000, 21_000),
+      ],
+    },
+    {
+      fiat: 'PKR',
+      now: 0.024,
+      dayAgo: 0.011,
+      stepAtHours: 5.5,
+      venues: [
+        made('indus-spot', 'Indus Spot', 0.001, 0.8, 640_000, 6_100),
+        made('karakoram-x', 'Karakoram X', -0.002, 1.0, 300_000, 3_000),
+      ],
+    },
+    {
+      fiat: 'KRW',
+      now: krw?.premium ?? 0.022,
+      dayAgo: (krw?.premium ?? 0.022) - 0.006,
+      stepAtHours: 7,
+      venues: krw?.venues ?? [made('han-river', 'Han River Exchange', 0, 0.1, 50_000_000, 900_000)],
+    },
+    {
+      fiat: 'BRL',
+      now: brl?.premium ?? 0.0045,
+      dayAgo: 0.003,
+      venues: brl?.venues ?? [made('ipanema-x', 'Ipanema X', 0, 0.1, 40_000_000, 500_000)],
+    },
+    {
+      fiat: 'JPY',
+      now: -0.003,
+      dayAgo: -0.002,
+      venues: [made('sakura-exchange', 'Sakura Exchange', 0, 0.2, 9_000_000, 120_000)],
+    },
+    {
+      fiat: 'EUR',
+      now: eur?.premium ?? -0.0003,
+      dayAgo: -0.0002,
+      venues: eur?.venues ?? [made('euro-spot', 'Euro Spot', 0, 0.05, 50_000_000, 800_000)],
+    },
+    {
+      fiat: 'GBP',
+      now: 0.0011,
+      dayAgo: 0.0008,
+      venues: [made('thames-x', 'Thames X', 0, 0.2, 3_000_000, 40_000)],
+    },
+    {
+      fiat: 'UAH',
+      now: 0.009,
+      dayAgo: 0.008,
+      venues: [made('dnipro-trade', 'Dnipro Trade', 0, 0.5, 2_200_000, 20_000)],
+    },
+    {
+      fiat: 'ZAR',
+      now: 0.004,
+      dayAgo: 0.005,
+      venues: [made('cape-exchange', 'Cape Exchange', 0, 0.4, 1_500_000, 16_000)],
+    },
+    {
+      fiat: 'INR',
+      now: 0.031,
+      dayAgo: 0.029,
+      stepAtHours: 20,
+      venues: [
+        made('ganga-x', 'Ganga X', 0.001, 0.6, 4_100_000, 38_000),
+        made('deccan-trade', 'Deccan Trade', -0.001, 0.9, 1_400_000, 14_000),
+      ],
+    },
+    {
+      fiat: 'MXN',
+      now: -0.004,
+      dayAgo: -0.003,
+      venues: [made('azteca-spot', 'Azteca Spot', 0, 0.3, 1_800_000, 22_000)],
+    },
   ];
   return list;
 }
 
-async function seedStreetRate(db: Db, now: number, receiptRows: (typeof t.receipts.$inferInsert)[], feedRows: (typeof t.feedEvents.$inferInsert)[]) {
+async function seedStreetRate(
+  db: Db,
+  now: number,
+  receiptRows: (typeof t.receipts.$inferInsert)[],
+  feedRows: (typeof t.feedEvents.$inferInsert)[],
+) {
   const step = 15 * MIN;
   const start = now - 24 * HOUR;
   const specs = currencySpecs();
-  const fxBase: Record<string, number> = { ARS: 1451.4, VES: 62.1, NGN: 1540, EGP: 49.3, TRY: 38.9, PKR: 281, KRW: 1462, BRL: 5.43, JPY: 154.2, EUR: 0.861, GBP: 0.752, UAH: 41.6, ZAR: 17.4, INR: 88.4, MXN: 18.3 };
+  const fxBase: Record<string, number> = {
+    ARS: 1451.4,
+    VES: 62.1,
+    NGN: 1540,
+    EGP: 49.3,
+    TRY: 38.9,
+    PKR: 281,
+    KRW: 1462,
+    BRL: 5.43,
+    JPY: 154.2,
+    EUR: 0.861,
+    GBP: 0.752,
+    UAH: 41.6,
+    ZAR: 17.4,
+    INR: 88.4,
+    MXN: 18.3,
+  };
   const global = { tether: 1.0, 'usd-coin': 0.9999, bitcoin: 91_240, solana: 141.3 };
   const universe: (typeof t.marketUniverse.$inferInsert)[] = [];
   for (const s of specs)
     for (const v of s.venues)
-      universe.push({ coinId: 'tether', exchangeId: v.id, exchangeName: v.name, fiat: s.fiat, volumeUsd24h: v.volume, tradeUrl: null, discoveredAt: new Date(start), active: true });
+      universe.push({
+        coinId: 'tether',
+        exchangeId: v.id,
+        exchangeName: v.name,
+        fiat: s.fiat,
+        volumeUsd24h: v.volume,
+        tradeUrl: null,
+        discoveredAt: new Date(start),
+        active: true,
+      });
   await db.insert(t.marketUniverse).values(universe);
 
   const tickers: (typeof t.tickerSnapshots.$inferInsert)[] = [];
@@ -479,7 +735,17 @@ async function seedStreetRate(db: Db, now: number, receiptRows: (typeof t.receip
     const frac = (at - start) / (now - start);
     // Global prices for the other coins, so the coin switch has data and SOL's price feeds network fees.
     for (const [coinId, g] of Object.entries(global))
-      premiums.push({ takenAt: new Date(at), coinId, fiat: 'USD', globalUsd: g * (1 + gauss() * 0.002), localUsd: g, rawPremium: 0, venues: 0, volumeUsd: 0, fxRef: 1 });
+      premiums.push({
+        takenAt: new Date(at),
+        coinId,
+        fiat: 'USD',
+        globalUsd: g * (1 + gauss() * 0.002),
+        localUsd: g,
+        rawPremium: 0,
+        venues: 0,
+        volumeUsd: 0,
+        fxRef: 1,
+      });
     for (const s of specs) {
       const hoursAgo = (now - at) / HOUR;
       let mid = s.dayAgo + (s.now - s.dayAgo) * frac;
@@ -547,11 +813,42 @@ async function seedStreetRate(db: Db, now: number, receiptRows: (typeof t.receip
       if (s.persistentDays && at === start) {
         // A rift that opened days before the seeded window.
         const openedAt = now - s.persistentDays * 24 * HOUR;
-        state = { ...initialRift(), open: true, openedAt, peakNet: best.costs.net, sumNet: best.costs.net * 300, snapshots: 300 };
+        state = {
+          ...initialRift(),
+          open: true,
+          openedAt,
+          peakNet: best.costs.net,
+          sumNet: best.costs.net * 300,
+          snapshots: 300,
+        };
         const id = uuid();
-        const payload = riftPayload({ id, openedAt: new Date(openedAt).toISOString(), coin: 'tether', fiat: s.fiat, rawPremium: s.dayAgo - 0.004, netOn1000: best.costs.net - 4, bestExchange: best.ticker.exchangeId });
+        const payload = riftPayload({
+          id,
+          openedAt: new Date(openedAt).toISOString(),
+          coin: 'tether',
+          fiat: s.fiat,
+          rawPremium: s.dayAgo - 0.004,
+          netOn1000: best.costs.net - 4,
+          bestExchange: best.ticker.exchangeId,
+        });
         const hash = hashPayload(payload);
-        const row = { id, coinId: 'tether', fiat: s.fiat, openedAt: new Date(openedAt), closedAt: null, openRawPremium: payload.rawPremium, openNet: payload.netOn1000, peakNet: state.peakNet, meanNet: meanNet(state), snapshots: state.snapshots, persistent: true, state, payload, payloadHash: hash, receiptId: id };
+        const row = {
+          id,
+          coinId: 'tether',
+          fiat: s.fiat,
+          openedAt: new Date(openedAt),
+          closedAt: null,
+          openRawPremium: payload.rawPremium,
+          openNet: payload.netOn1000,
+          peakNet: state.peakNet,
+          meanNet: meanNet(state),
+          snapshots: state.snapshots,
+          persistent: true,
+          state,
+          payload,
+          payloadHash: hash,
+          receiptId: id,
+        };
         rifts.set(key, row);
         riftRows.push(row);
         receiptRows.push(sampleReceipt(id, 'rift', hash, openedAt));
@@ -560,19 +857,59 @@ async function seedStreetRate(db: Db, now: number, receiptRows: (typeof t.receip
       watch.set(key, next);
       if (event?.type === 'opened') {
         const id = uuid();
-        const payload = riftPayload({ id, openedAt: new Date(event.at).toISOString(), coin: 'tether', fiat: s.fiat, rawPremium: p.rawPremium, netOn1000: best.costs.net, bestExchange: best.ticker.exchangeId });
+        const payload = riftPayload({
+          id,
+          openedAt: new Date(event.at).toISOString(),
+          coin: 'tether',
+          fiat: s.fiat,
+          rawPremium: p.rawPremium,
+          netOn1000: best.costs.net,
+          bestExchange: best.ticker.exchangeId,
+        });
         const hash = hashPayload(payload);
-        const row = { id, coinId: 'tether', fiat: s.fiat, openedAt: new Date(event.at), closedAt: null as Date | null, openRawPremium: p.rawPremium, openNet: best.costs.net, peakNet: next.peakNet, meanNet: meanNet(next), snapshots: next.snapshots, persistent: false, state: next, payload, payloadHash: hash, receiptId: id };
+        const row = {
+          id,
+          coinId: 'tether',
+          fiat: s.fiat,
+          openedAt: new Date(event.at),
+          closedAt: null as Date | null,
+          openRawPremium: p.rawPremium,
+          openNet: best.costs.net,
+          peakNet: next.peakNet,
+          meanNet: meanNet(next),
+          snapshots: next.snapshots,
+          persistent: false,
+          state: next,
+          payload,
+          payloadHash: hash,
+          receiptId: id,
+        };
         rifts.set(key, row);
         riftRows.push(row);
         receiptRows.push(sampleReceipt(id, 'rift', hash, event.at));
-        feedRows.push({ kind: 'rift_opened', refId: id, createdAt: new Date(event.at), payload: { coin: 'tether', fiat: s.fiat, rawPremium: p.rawPremium, net: best.costs.net, bestExchange: best.ticker.exchangeId } });
+        feedRows.push({
+          kind: 'rift_opened',
+          refId: id,
+          createdAt: new Date(event.at),
+          payload: {
+            coin: 'tether',
+            fiat: s.fiat,
+            rawPremium: p.rawPremium,
+            net: best.costs.net,
+            bestExchange: best.ticker.exchangeId,
+          },
+        });
       } else if (event?.type === 'closed') {
         const r = rifts.get(key);
         if (r) {
           r.closedAt = new Date(at);
           rifts.delete(key);
-          feedRows.push({ kind: 'rift_closed', refId: r.id, createdAt: new Date(at), payload: { coin: 'tether', fiat: s.fiat } });
+          feedRows.push({
+            kind: 'rift_closed',
+            refId: r.id,
+            createdAt: new Date(at),
+            payload: { coin: 'tether', fiat: s.fiat },
+          });
         }
       } else if (event?.type === 'updated') {
         const r = rifts.get(key);
@@ -586,7 +923,8 @@ async function seedStreetRate(db: Db, now: number, receiptRows: (typeof t.receip
       }
     }
   }
-  for (const [fiat, state] of watch) await db.insert(t.riftWatch).values({ coinId: 'tether', fiat, state, updatedAt: new Date(now) });
+  for (const [fiat, state] of watch)
+    await db.insert(t.riftWatch).values({ coinId: 'tether', fiat, state, updatedAt: new Date(now) });
   await chunked(tickers, 1000, (p) => db.insert(t.tickerSnapshots).values(p));
   await chunked(premiums, 1000, (p) => db.insert(t.premiumSnapshots).values(p));
   await chunked(riftRows, 200, (p) => db.insert(t.rifts).values(p));

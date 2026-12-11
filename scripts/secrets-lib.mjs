@@ -37,7 +37,8 @@ export function secretValues(root = process.cwd()) {
 }
 
 const BYTE_ARRAY = /\[\s*\d{1,3}(?:\s*,\s*\d{1,3}){63}\s*\]/;
-const B58_NEAR_WORD = /(?:secret|private)[^\n]{0,60}?[1-9A-HJ-NP-Za-km-z]{64,100}|[1-9A-HJ-NP-Za-km-z]{64,100}[^\n]{0,60}?(?:secret|private)/i;
+const B58_NEAR_WORD =
+  /(?:secret|private)[^\n]{0,60}?[1-9A-HJ-NP-Za-km-z]{64,100}|[1-9A-HJ-NP-Za-km-z]{64,100}[^\n]{0,60}?(?:secret|private)/i;
 
 /** Returns the names of the rules a text breaks, never the matched text. */
 export function findings(text, secrets) {

@@ -31,7 +31,10 @@ export function Header({
             <small className="text-[10.5px] tracking-[0.06em] text-ink-3">Signals on Solana</small>
           </span>
         </Link>
-        <dl className="order-3 flex w-full gap-6 overflow-x-auto min-[720px]:gap-11 min-[1100px]:order-none min-[1100px]:w-auto" aria-label="Right now">
+        <dl
+          className="order-3 flex w-full gap-6 overflow-x-auto min-[720px]:gap-11 min-[1100px]:order-none min-[1100px]:w-auto"
+          aria-label="Right now"
+        >
           {vitals.map((v) => (
             <div key={v.label} className="shrink-0">
               <dt className="mb-1.5 text-[12px] text-ink-3">{v.label}</dt>
@@ -73,7 +76,12 @@ export function Footer({ sample, extra }: { sample: boolean; extra?: string }) {
   return (
     <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-rule pt-5 text-[12.5px] text-ink-3 min-[720px]:flex-row">
       <span>
-        <a className="link text-ink-2" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+        <a
+          className="link text-ink-2"
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noreferrer"
+        >
           Data by CoinGecko API
         </a>
         . Every signal and its outcome is recorded on Solana.{' '}
@@ -86,7 +94,8 @@ export function Footer({ sample, extra }: { sample: boolean; extra?: string }) {
         </Link>
       </span>
       <span>
-        {sample ? `Sample data.${extra ? ` ${extra}` : ''} ` : ''}Faultline shows data and estimates. It isn't financial advice.
+        {sample ? `Sample data.${extra ? ` ${extra}` : ''} ` : ''}Faultline shows data and estimates. It isn't
+        financial advice.
       </span>
     </footer>
   );

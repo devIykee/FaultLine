@@ -1,13 +1,13 @@
 import 'server-only';
 import {
   burstChecks,
+  type CostBreakdown,
   changeSince,
   computePremium,
   formatDuration,
   formatInt,
   formatPct,
   formatUsd,
-  type CostBreakdown,
   mapState,
   medianIqr,
   proportionInterval,
@@ -30,7 +30,8 @@ const BIN = 10_000;
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v == null ? null : String(v));
 const fnum = (v: unknown) => (v == null ? null : Number(v));
-const json = <T>(v: unknown): T | null => (v == null ? null : typeof v === 'string' ? (JSON.parse(v) as T) : (v as T));
+const json = <T>(v: unknown): T | null =>
+  v == null ? null : typeof v === 'string' ? (JSON.parse(v) as T) : (v as T);
 
 export interface ReceiptInfo {
   id: string;
@@ -42,9 +43,21 @@ export interface ReceiptInfo {
 
 async function receiptsFor(db: Db, ids: string[]): Promise<Map<string, ReceiptInfo>> {
   if (!ids.length) return new Map();
-  const r = await rows<Row>(db, sql`select id, status, cluster, signature, confirmed_at from receipts where id in ${sql.raw(`(${ids.map((i) => `'${i.replace(/[^0-9a-f-]/gi, '')}'`).join(',')})`)}`);
+  const r = await rows<Row>(
+    db,
+    sql`select id, status, cluster, signature, confirmed_at from receipts where id in ${sql.raw(`(${ids.map((i) => `'${i.replace(/[^0-9a-f-]/gi, '')}'`).join(',')})`)}`,
+  );
   return new Map(
-    r.map((x) => [String(x.id), { id: String(x.id), status: String(x.status), cluster: String(x.cluster), signature: str(x.signature), confirmedAt: x.confirmed_at ? ms(x.confirmed_at) : null }]),
+    r.map((x) => [
+      String(x.id),
+      {
+        id: String(x.id),
+        status: String(x.status),
+        cluster: String(x.cluster),
+        signature: str(x.signature),
+        confirmedAt: x.confirmed_at ? ms(x.confirmed_at) : null,
+      },
+    ]),
   );
 }
 
@@ -97,7 +110,13 @@ export interface Band {
 }
 
 /** 10-second launch counts plus the bursts to flag (B12 "The seismograph trace"). */
-export async function band(db: Db, now = Date.now(), minutes = 60, themeId?: string, from?: number): Promise<Band> {
+export async function band(
+  db: Db,
+  now = Date.now(),
+  minutes = 60,
+  themeId?: string,
+  from?: number,
+): Promise<Band> {
   const end = Math.floor(now / BIN) * BIN;
   const start = from != null ? Math.floor(from / BIN) * BIN : end - minutes * MIN;
   const n = Math.max(1, Math.round((end - start) / BIN) + 1);
@@ -113,7 +132,10 @@ export async function band(db: Db, now = Date.now(), minutes = 60, themeId?: str
       if (i >= 0 && i < n) counts[i]! += num(x.c);
     }
   } else {
-    const r = await rows<Row>(db, sql`select bin_start, total from launch_bins where bin_start >= ${new Date(start)} and bin_start <= ${new Date(end)}`);
+    const r = await rows<Row>(
+      db,
+      sql`select bin_start, total from launch_bins where bin_start >= ${new Date(start)} and bin_start <= ${new Date(end)}`,
+    );
     for (const x of r) {
       const i = Math.round((ms(x.bin_start) - start) / BIN);
       if (i >= 0 && i < n) counts[i] = num(x.total);
@@ -192,13 +214,19 @@ const burstSelect = sql`select b.*,
   (select max(created_at) from launches l where l.theme_id = b.theme_id and l.created_at >= b.started_at and l.created_at <= b.detected_at + interval '30 minutes') as last_launch
   from bursts b`;
 
-export async function recentBursts(db: Db, opts: { sinceMs?: number; minMagnitude?: number; limit?: number } = {}): Promise<BurstSummary[]> {
+export async function recentBursts(
+  db: Db,
+  opts: { sinceMs?: number; minMagnitude?: number; limit?: number } = {},
+): Promise<BurstSummary[]> {
   const r = await rows<Row>(
     db,
     sql`${burstSelect} where b.detected_at >= ${new Date(opts.sinceMs ?? 0)} and b.magnitude >= ${opts.minMagnitude ?? 0}
         order by b.detected_at desc limit ${opts.limit ?? 50}`,
   );
-  const rc = await receiptsFor(db, r.map((x) => String(x.id)));
+  const rc = await receiptsFor(
+    db,
+    r.map((x) => String(x.id)),
+  );
   return r.map((x) => toBurst(x, rc.get(String(x.id)) ?? null));
 }
 
@@ -273,7 +301,10 @@ interface TxWindow {
   sellers?: number | null;
 }
 
-export async function burstMarkets(db: Db, burstId: string): Promise<{ rows: MarketRow[]; summary: string; takenAt: number | null }> {
+export async function burstMarkets(
+  db: Db,
+  burstId: string,
+): Promise<{ rows: MarketRow[]; summary: string; takenAt: number | null }> {
   const r = await rows<Row>(
     db,
     sql`select m.*, s.price_usd, s.reserve_usd, s.transactions, s.volume_usd, s.launchpad, s.taken_at
@@ -303,15 +334,28 @@ export async function burstMarkets(db: Db, burstId: string): Promise<{ rows: Mar
       takenAt: x.taken_at ? ms(x.taken_at) : null,
     };
   });
-  list.sort((a, b) => (a.role === b.role ? (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0) : a.role === 'original' ? -1 : 1));
+  list.sort((a, b) =>
+    a.role === b.role ? (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0) : a.role === 'original' ? -1 : 1,
+  );
   const [b] = await rows<Row>(db, sql`select detected_at from bursts where id = ${burstId}`);
-  const summary = b ? reactionSummary(ms(b.detected_at), list.map((m) => ({ role: m.role, change: m.change, buyersH1: m.buyersH1 }))) : '';
-  const takenAt = list.reduce<number | null>((m, x) => (x.takenAt != null && (m == null || x.takenAt > m) ? x.takenAt : m), null);
+  const summary = b
+    ? reactionSummary(
+        ms(b.detected_at),
+        list.map((m) => ({ role: m.role, change: m.change, buyersH1: m.buyersH1 })),
+      )
+    : '';
+  const takenAt = list.reduce<number | null>(
+    (m, x) => (x.takenAt != null && (m == null || x.takenAt > m) ? x.takenAt : m),
+    null,
+  );
   return { rows: list, summary, takenAt };
 }
 
 /** Price of the original and the copycats' average change, over time since detection (home panel). */
-export async function reactionSeries(db: Db, burstId: string): Promise<{ t: number; original: number | null; copycats: number | null }[]> {
+export async function reactionSeries(
+  db: Db,
+  burstId: string,
+): Promise<{ t: number; original: number | null; copycats: number | null }[]> {
   const r = await rows<Row>(
     db,
     sql`select s.taken_at, m.role, s.price_usd, m.price_at_detection from burst_markets m
@@ -331,7 +375,11 @@ export async function reactionSeries(db: Db, burstId: string): Promise<{ t: numb
   }
   return [...by.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([tms, e]) => ({ t: tms, original: e.o, copycats: e.c.length ? e.c.reduce((s, v) => s + v, 0) / e.c.length : null }));
+    .map(([tms, e]) => ({
+      t: tms,
+      original: e.o,
+      copycats: e.c.length ? e.c.reduce((s, v) => s + v, 0) / e.c.length : null,
+    }));
 }
 
 export interface Candle {
@@ -355,7 +403,10 @@ export async function candles(db: Db, pool: string, since: number): Promise<Cand
   if (hit && Date.now() - hit.at < 60_000) return hit.data;
   try {
     const age = Date.now() - since;
-    const list = age < 75 * MIN ? await cg.ohlcv(pool, 'second', 15, 300) : await cg.ohlcv(pool, 'minute', age < 5 * HOUR ? 1 : 5, 300);
+    const list =
+      age < 75 * MIN
+        ? await cg.ohlcv(pool, 'second', 15, 300)
+        : await cg.ohlcv(pool, 'minute', age < 5 * HOUR ? 1 : 5, 300);
     const data = list.filter((c) => c.t >= since - MIN).map((c) => ({ t: c.t, c: c.c, v: c.v }));
     g.__ohlcv.set(pool, { at: Date.now(), data });
     return data;
@@ -376,7 +427,12 @@ export interface PoolMarket {
   volumeSinceLaunch: number | null;
 }
 
-export async function poolMarket(db: Db, burstId: string, pool: string, now = Date.now()): Promise<PoolMarket | null> {
+export async function poolMarket(
+  db: Db,
+  burstId: string,
+  pool: string,
+  now = Date.now(),
+): Promise<PoolMarket | null> {
   const burst = await burstById(db, burstId);
   if (!burst) return null;
   const m = await burstMarkets(db, burstId);
@@ -384,7 +440,12 @@ export async function poolMarket(db: Db, burstId: string, pool: string, now = Da
   if (!market) return null;
   const token = await launch(db, market.tokenAddress);
   const safety = safetyChecks({
-    isHoneypot: token?.isHoneypot === 'yes' || token?.isHoneypot === 'true' ? true : token?.isHoneypot === 'no' || token?.isHoneypot === 'false' ? false : null,
+    isHoneypot:
+      token?.isHoneypot === 'yes' || token?.isHoneypot === 'true'
+        ? true
+        : token?.isHoneypot === 'no' || token?.isHoneypot === 'false'
+          ? false
+          : null,
     mintAuthority: token?.mintAuthority ?? null,
     freezeAuthority: token?.freezeAuthority ?? null,
     devHoldingPct: token?.devHoldingPct ?? null,
@@ -404,7 +465,17 @@ export async function poolMarket(db: Db, burstId: string, pool: string, now = Da
     sql`select sum(base_rate * base_rate_n) / nullif(sum(base_rate_n), 0) as r, sum(base_rate_n) as n from burst_outcomes where horizon = '24h' and base_rate is not null`,
   );
   const volumeSinceLaunch = series.length ? series.reduce((s, c) => s + c.v, 0) : market.volumeH24;
-  return { burst, market, token, safety, candles: series, checks, baseRate: fnum(br?.r), baseRateN: fnum(br?.n), volumeSinceLaunch };
+  return {
+    burst,
+    market,
+    token,
+    safety,
+    candles: series,
+    checks,
+    baseRate: fnum(br?.r),
+    baseRateN: fnum(br?.n),
+    volumeSinceLaunch,
+  };
 }
 
 export interface BurstOutcome {
@@ -418,7 +489,10 @@ export interface BurstOutcome {
 }
 
 export async function burstOutcomes(db: Db, burstId: string): Promise<BurstOutcome[]> {
-  const r = await rows<Row>(db, sql`select * from burst_outcomes where burst_id = ${burstId} order by checked_at`);
+  const r = await rows<Row>(
+    db,
+    sql`select * from burst_outcomes where burst_id = ${burstId} order by checked_at`,
+  );
   return r.map((x) => ({
     horizon: String(x.horizon),
     checkedAt: ms(x.checked_at),
@@ -445,7 +519,10 @@ export interface CurrencyRow {
   rift: { id: string; openedAt: number; persistent: boolean } | null;
 }
 
-export async function streetRate(db: Db, coin = 'tether'): Promise<{ rows: CurrencyRow[]; takenAt: number | null }> {
+export async function streetRate(
+  db: Db,
+  coin = 'tether',
+): Promise<{ rows: CurrencyRow[]; takenAt: number | null }> {
   const r = await rows<Row>(
     db,
     sql`select distinct on (fiat) * from premium_snapshots
@@ -453,8 +530,16 @@ export async function streetRate(db: Db, coin = 'tether'): Promise<{ rows: Curre
           and taken_at >= (select max(taken_at) from premium_snapshots where coin_id = ${coin} and fiat <> 'USD') - interval '30 minutes'
         order by fiat, taken_at desc`,
   );
-  const open = await rows<Row>(db, sql`select id, fiat, opened_at, persistent from rifts where coin_id = ${coin} and closed_at is null`);
-  const byFiat = new Map(open.map((x) => [String(x.fiat), { id: String(x.id), openedAt: ms(x.opened_at), persistent: Boolean(x.persistent) }]));
+  const open = await rows<Row>(
+    db,
+    sql`select id, fiat, opened_at, persistent from rifts where coin_id = ${coin} and closed_at is null`,
+  );
+  const byFiat = new Map(
+    open.map((x) => [
+      String(x.fiat),
+      { id: String(x.id), openedAt: ms(x.opened_at), persistent: Boolean(x.persistent) },
+    ]),
+  );
   const list = r.map((x) => {
     const fiat = String(x.fiat);
     const p = num(x.raw_premium);
@@ -489,7 +574,17 @@ export interface VenueRow {
   tradeUrl: string | null;
 }
 
-async function latestVenues(db: Db, coin: string, fiat: string): Promise<{ venues: VenueRow[]; takenAt: number; globalUsd: number; fxRef: number | null; rawPremium: number } | null> {
+async function latestVenues(
+  db: Db,
+  coin: string,
+  fiat: string,
+): Promise<{
+  venues: VenueRow[];
+  takenAt: number;
+  globalUsd: number;
+  fxRef: number | null;
+  rawPremium: number;
+} | null> {
   const [snap] = await rows<Row>(
     db,
     sql`select * from premium_snapshots where coin_id = ${coin} and fiat = ${fiat} order by taken_at desc limit 1`,
@@ -503,8 +598,16 @@ async function latestVenues(db: Db, coin: string, fiat: string): Promise<{ venue
         left join market_universe u on u.coin_id = s.coin_id and u.exchange_id = s.exchange_id and u.fiat = s.fiat
         where s.coin_id = ${coin} and s.fiat = ${fiat} and s.taken_at = ${new Date(takenAt)}`,
   );
-  const [sol] = await rows<Row>(db, sql`select global_usd from premium_snapshots where coin_id = 'solana' order by taken_at desc limit 1`);
-  const names = new Map(t.map((x) => [String(x.exchange_id), { name: str(x.exchange_name) ?? String(x.exchange_id), url: str(x.trade_url) }]));
+  const [sol] = await rows<Row>(
+    db,
+    sql`select global_usd from premium_snapshots where coin_id = 'solana' order by taken_at desc limit 1`,
+  );
+  const names = new Map(
+    t.map((x) => [
+      String(x.exchange_id),
+      { name: str(x.exchange_name) ?? String(x.exchange_id), url: str(x.trade_url) },
+    ]),
+  );
   const tickers: Ticker[] = t.map((x) => ({
     exchangeId: String(x.exchange_id),
     fiat,
@@ -547,7 +650,10 @@ export interface RiftInfo {
 }
 
 async function riftFor(db: Db, coin: string, fiat: string): Promise<RiftInfo | null> {
-  const [x] = await rows<Row>(db, sql`select * from rifts where coin_id = ${coin} and fiat = ${fiat} order by (closed_at is null) desc, opened_at desc limit 1`);
+  const [x] = await rows<Row>(
+    db,
+    sql`select * from rifts where coin_id = ${coin} and fiat = ${fiat} order by (closed_at is null) desc, opened_at desc limit 1`,
+  );
   if (!x) return null;
   const id = String(x.id);
   const rc = await receiptsFor(db, [id]);
@@ -626,7 +732,13 @@ export interface ExchangePage {
   check: ReturnType<typeof riftCheck> | null;
 }
 
-export async function exchangePage(db: Db, fiat: string, exchangeId: string, coin = 'tether', now = Date.now()): Promise<ExchangePage | null> {
+export async function exchangePage(
+  db: Db,
+  fiat: string,
+  exchangeId: string,
+  coin = 'tether',
+  now = Date.now(),
+): Promise<ExchangePage | null> {
   fiat = fiat.toUpperCase();
   if (!/^[A-Z]{3}$/.test(fiat)) return null;
   const lv = await latestVenues(db, coin, fiat);
@@ -651,7 +763,14 @@ export async function exchangePage(db: Db, fiat: string, exchangeId: string, coi
     fxRef: lv.fxRef,
     series: s.map((x) => ({ t: ms(x.taken_at), gap: num(x.last_usd) / num(x.global_usd) - 1 })),
     rift,
-    check: rift ? riftCheck({ openedAt: rift.openedAt, closedAt: rift.closedAt, now, netNow: lv.venues[0]?.costs.net ?? null }) : null,
+    check: rift
+      ? riftCheck({
+          openedAt: rift.openedAt,
+          closedAt: rift.closedAt,
+          now,
+          netNow: lv.venues[0]?.costs.net ?? null,
+        })
+      : null,
   };
 }
 
@@ -694,7 +813,10 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
   const sr = await streetRate(db, coin);
   const sym = coinSymbol(coin);
   const rifts = sr.rows.filter((r) => r.rift);
-  const rc = await receiptsFor(db, rifts.map((r) => r.rift!.id));
+  const rc = await receiptsFor(
+    db,
+    rifts.map((r) => r.rift!.id),
+  );
   for (const r of rifts) {
     const cur = currency(r.fiat);
     const x = formatPct(Math.abs(r.rawPremium), { sign: false, digits: 1 });
@@ -718,8 +840,14 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
   // One focus at a time: the three newest bursts, the two newest rifts, and the widest lasting rift.
   const byNew = (a: FeedItem, b: FeedItem) => b.at - a.at;
   const pick = [
-    ...items.filter((i) => i.kind === 'burst').sort(byNew).slice(0, 3),
-    ...items.filter((i) => i.kind === 'rift').sort(byNew).slice(0, 2),
+    ...items
+      .filter((i) => i.kind === 'burst')
+      .sort(byNew)
+      .slice(0, 3),
+    ...items
+      .filter((i) => i.kind === 'rift')
+      .sort(byNew)
+      .slice(0, 2),
     ...items.filter((i) => i.kind === 'lasting').slice(0, 1),
   ];
   return pick.sort(byNew);
@@ -728,15 +856,29 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
 export async function feedPage(db: Db, cursor: number | null, limit = 30) {
   const r = await rows<Row>(
     db,
-    cursor ? sql`select * from feed_events where id < ${cursor} order by id desc limit ${limit}` : sql`select * from feed_events order by id desc limit ${limit}`,
+    cursor
+      ? sql`select * from feed_events where id < ${cursor} order by id desc limit ${limit}`
+      : sql`select * from feed_events order by id desc limit ${limit}`,
   );
-  const events = r.map((x) => ({ id: num(x.id), kind: String(x.kind), refId: String(x.ref_id), createdAt: ms(x.created_at), payload: json<Record<string, unknown>>(x.payload) }));
+  const events = r.map((x) => ({
+    id: num(x.id),
+    kind: String(x.kind),
+    refId: String(x.ref_id),
+    createdAt: ms(x.created_at),
+    payload: json<Record<string, unknown>>(x.payload),
+  }));
   return { events, nextCursor: events.length === limit ? events[events.length - 1]!.id : null };
 }
 
 export async function feedAfter(db: Db, after: number) {
   const r = await rows<Row>(db, sql`select * from feed_events where id > ${after} order by id limit 50`);
-  return r.map((x) => ({ id: num(x.id), kind: String(x.kind), refId: String(x.ref_id), createdAt: ms(x.created_at), payload: json<Record<string, unknown>>(x.payload) }));
+  return r.map((x) => ({
+    id: num(x.id),
+    kind: String(x.kind),
+    refId: String(x.ref_id),
+    createdAt: ms(x.created_at),
+    payload: json<Record<string, unknown>>(x.payload),
+  }));
 }
 
 export async function lastFeedId(db: Db): Promise<number> {
@@ -779,7 +921,10 @@ export async function trackRecord(db: Db, now = Date.now()) {
     sql`select count(*) as n, count(*) filter (where original_graduated) as k,
         sum(base_rate * base_rate_n) as bk, sum(base_rate_n) as bn from burst_outcomes where horizon = '24h'`,
   );
-  const mags = await rows<Row>(db, sql`select floor(magnitude) as m, count(*) as c from bursts group by 1 order by 1`);
+  const mags = await rows<Row>(
+    db,
+    sql`select floor(magnitude) as m, count(*) as c from bursts group by 1 order by 1`,
+  );
   const [sr] = await rows<Row>(
     db,
     sql`select (select count(*) from premium_snapshots where fiat <> 'USD') as snaps, (select count(*) from ticker_snapshots) as obs`,
@@ -794,7 +939,10 @@ export async function trackRecord(db: Db, now = Date.now()) {
     sql`select count(*) as opened, count(*) filter (where closed_at is not null) as closed,
         count(*) filter (where closed_at is null) as open, count(*) filter (where persistent) as persistent from rifts`,
   );
-  const durs = await rows<Row>(db, sql`select extract(epoch from (closed_at - opened_at)) / 60 as m from rifts where closed_at is not null`);
+  const durs = await rows<Row>(
+    db,
+    sql`select extract(epoch from (closed_at - opened_at)) / 60 as m from rifts where closed_at is not null`,
+  );
   const [h1] = await rows<Row>(
     db,
     sql`select count(*) as n, count(*) filter (where s.net_on_1000 > 10) as k from rifts r
@@ -802,8 +950,14 @@ export async function trackRecord(db: Db, now = Date.now()) {
           and p.taken_at >= r.opened_at + interval '1 hour' order by taken_at limit 1) s on true
         where r.opened_at <= ${new Date(now - HOUR)}`,
   );
-  const [rc] = await rows<Row>(db, sql`select count(*) filter (where status = 'confirmed') as n from receipts`);
-  const last = await rows<Row>(db, sql`select id, kind, ref_id, status, cluster, signature, confirmed_at, created_at from receipts order by created_at desc limit 20`);
+  const [rc] = await rows<Row>(
+    db,
+    sql`select count(*) filter (where status = 'confirmed') as n from receipts`,
+  );
+  const last = await rows<Row>(
+    db,
+    sql`select id, kind, ref_id, status, cluster, signature, confirmed_at, created_at from receipts order by created_at desc limit 20`,
+  );
   const [start] = await rows<Row>(db, sql`select min(bin_start) as s from launch_bins`);
   const opened = num(rf?.opened);
   return {
@@ -849,7 +1003,10 @@ export async function receiptPage(db: Db, id: string) {
   const [r] = await rows<Row>(db, sql`select * from receipts where id = ${id}`);
   if (!r) return null;
   const table = r.kind === 'rift' ? sql`rifts` : sql`bursts`;
-  const [src] = await rows<Row>(db, sql`select payload, payload_hash from ${table} where id = ${String(r.ref_id)}`);
+  const [src] = await rows<Row>(
+    db,
+    sql`select payload, payload_hash from ${table} where id = ${String(r.ref_id)}`,
+  );
   return {
     id: String(r.id),
     kind: String(r.kind) as 'burst' | 'rift',
@@ -878,7 +1035,11 @@ export async function health(db: Db, now = Date.now()) {
     credits: status.credits ?? null,
     slowdown: status.slowdown ?? null,
     receipts: status.receipts
-      ? { pending: (status.receipts as Record<string, unknown>).pending ?? null, cluster: (status.receipts as Record<string, unknown>).cluster ?? null, enabled: (status.receipts as Record<string, unknown>).enabled ?? null }
+      ? {
+          pending: (status.receipts as Record<string, unknown>).pending ?? null,
+          cluster: (status.receipts as Record<string, unknown>).cluster ?? null,
+          enabled: (status.receipts as Record<string, unknown>).enabled ?? null,
+        }
       : null,
   };
 }

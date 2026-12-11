@@ -1,5 +1,5 @@
-import { riftScoring } from '@faultline/core/receipt';
 import { formatCompactUsd, formatDuration, formatPct, formatPrice, formatUsd } from '@faultline/core/format';
+import { riftScoring } from '@faultline/core/receipt';
 import { ROUTE_MINT } from '@faultline/solana/mints';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -19,11 +19,16 @@ import { exchangePage } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ fiat: string; exchangeId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = {
+  params: Promise<{ fiat: string; exchangeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { fiat, exchangeId } = await params;
-  const p = await exchangePage(await getDb(), fiat, exchangeId, coinParam((await searchParams).coin)).catch(() => null);
+  const p = await exchangePage(await getDb(), fiat, exchangeId, coinParam((await searchParams).coin)).catch(
+    () => null,
+  );
   return p ? { title: `${p.venue.name}, ${p.fiat}` } : {};
 }
 
@@ -48,8 +53,14 @@ export default async function ExchangePage({ params, searchParams }: Props) {
       ? `It leaves the most after costs of the ${p.venueCount} exchanges quoting ${p.fiat}.`
       : `Number ${p.rank} of ${p.venueCount} exchanges quoting ${p.fiat} by what $1,000 leaves after costs.`;
   const costRows: [string, string, number][] = [
-    ['Swap on Jupiter', 'SOL to ' + sym, k.swap],
-    ['Exchange spread', v.spreadPct == null ? 'Not reported' : `${formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}, the full spread`, k.spread],
+    ['Swap on Jupiter', `SOL to ${sym}`, k.swap],
+    [
+      'Exchange spread',
+      v.spreadPct == null
+        ? 'Not reported'
+        : `${formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}, the full spread`,
+      k.spread,
+    ],
     ['Trading fee', 'Default 0.35% unless listed', k.tradingFee],
     ['Withdrawal fee', 'Default', k.withdrawal],
     ['Solana network fees', 'Rounded up', k.network],
@@ -60,8 +71,15 @@ export default async function ExchangePage({ params, searchParams }: Props) {
   const vmax = Math.max(0.01, costPct, ...gapPts.map((x) => x.v));
   const vmin = Math.min(0, ...gapPts.map((x) => x.v));
   const steps = [
-    { title: coin === 'solana' ? 'Start with SOL in your wallet' : `Buy ${sym} with SOL on Jupiter`, note: coin === 'solana' ? 'Nothing to swap for this coin.' : 'Faultline does this step with your wallet.' },
-    { title: `Send ${sym} to ${v.name} over Solana`, note: `Check that your exchange accepts ${sym} deposits on the Solana network.` },
+    {
+      title: coin === 'solana' ? 'Start with SOL in your wallet' : `Buy ${sym} with SOL on Jupiter`,
+      note:
+        coin === 'solana' ? 'Nothing to swap for this coin.' : 'Faultline does this step with your wallet.',
+    },
+    {
+      title: `Send ${sym} to ${v.name} over Solana`,
+      note: `Check that your exchange accepts ${sym} deposits on the Solana network.`,
+    },
     { title: `Sell ${sym} for ${c.plural} at the local price`, note: `On ${v.name}.` },
     { title: `Turn ${c.plural} back into dollars`, note: "Faultline can't do this step for you." },
   ];
@@ -75,9 +93,18 @@ export default async function ExchangePage({ params, searchParams }: Props) {
         { label: 'Costs', value: formatUsd(k.total, { digits: 2 }) },
         { label: 'Rift open for', value: open ? formatDuration(now - open.openedAt) : 'Not open' },
       ]}
-      journey={{ current: [4, 5], links: { 1: '/', 2: riftHref, 3: `${riftHref}#connect`, 4: '#evaluate', 5: '#act' } }}
+      journey={{
+        current: [4, 5],
+        links: { 1: '/', 2: riftHref, 3: `${riftHref}#connect`, 4: '#evaluate', 5: '#act' },
+      }}
     >
-      <Breadcrumb items={[{ label: 'Signals', href: `/street-rate${q}` }, { label: `${c.country}, ${sym}`, href: riftHref }, { label: `${v.name} market` }]} />
+      <Breadcrumb
+        items={[
+          { label: 'Signals', href: `/street-rate${q}` },
+          { label: `${c.country}, ${sym}`, href: riftHref },
+          { label: `${v.name} market` },
+        ]}
+      />
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
         <div className="flex min-w-0 flex-col gap-5">
           <section id="evaluate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">
@@ -123,7 +150,9 @@ export default async function ExchangePage({ params, searchParams }: Props) {
             </div>
             <div className="-mx-[22px] border-t border-rule px-[22px] py-5">
               <h2 className="h2">Gap on this exchange, last 24 hours</h2>
-              <p className="sub mb-3">{v.name}'s price in dollars against the global price, with the cost line on $1,000.</p>
+              <p className="sub mb-3">
+                {v.name}'s price in dollars against the global price, with the cost line on $1,000.
+              </p>
               <LineChart
                 points={gapPts}
                 height={220}
@@ -136,12 +165,21 @@ export default async function ExchangePage({ params, searchParams }: Props) {
                   { v: vmin, label: formatPct(vmin, { sign: true, digits: 1 }) },
                   { v: vmax, label: formatPct(vmax, { sign: true, digits: 1 }) },
                 ]}
-                xLabels={gapPts.length ? [{ t: gapPts[0]!.t, label: <Time ms={gapPts[0]!.t} /> }, { t: gapPts.at(-1)!.t, label: 'Now' }] : []}
+                xLabels={
+                  gapPts.length
+                    ? [
+                        { t: gapPts[0]!.t, label: <Time ms={gapPts[0]!.t} /> },
+                        { t: gapPts.at(-1)!.t, label: 'Now' },
+                      ]
+                    : []
+                }
                 ariaLabel={`Gap on ${v.name} over the last 24 hours, with the cost line`}
               />
               <p className="source">
                 Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} />
-                {p.fxRef ? `. Compared at CoinGecko's reference rate: 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}.` : '.'}
+                {p.fxRef
+                  ? `. Compared at CoinGecko's reference rate: 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}.`
+                  : '.'}
               </p>
             </div>
           </section>
@@ -169,8 +207,21 @@ export default async function ExchangePage({ params, searchParams }: Props) {
               </table>
               <details className="reveal mt-2 border-t border-rule pt-3">
                 <summary className="text-[13px] font-[560] text-ink-2 hover:text-ink">
-                  <svg className="chev mr-1.5 align-[-1px]" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-                    <path d="M3.5 2 6.5 5l-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <svg
+                    className="chev mr-1.5 align-[-1px]"
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3.5 2 6.5 5l-3 3"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                   See each cost
                 </summary>
@@ -204,7 +255,9 @@ export default async function ExchangePage({ params, searchParams }: Props) {
                   ))}
                 </ol>
               ) : (
-                <p className="mt-3 text-[13.5px] text-ink-2">BTC has no route over Solana. Faultline shows the gap without one.</p>
+                <p className="mt-3 text-[13.5px] text-ink-2">
+                  BTC has no route over Solana. Faultline shows the gap without one.
+                </p>
               )}
             </section>
           </div>
@@ -212,7 +265,16 @@ export default async function ExchangePage({ params, searchParams }: Props) {
           <ScoringBox
             intro={
               <>
-                Set when the rift opened{open ? <> at <Time ms={open.openedAt} /></> : ''} and written into its Solana receipt, so the rules can't change after the fact.
+                Set when the rift opened
+                {open ? (
+                  <>
+                    {' '}
+                    at <Time ms={open.openedAt} />
+                  </>
+                ) : (
+                  ''
+                )}{' '}
+                and written into its Solana receipt, so the rules can't change after the fact.
               </>
             }
             head={['Rule', 'Now']}
@@ -221,14 +283,24 @@ export default async function ExchangePage({ params, searchParams }: Props) {
                 ? [
                     [
                       `The rift closes after ${riftScoring.closesWhen.snapshotsInARow} snapshots in a row under $${riftScoring.closesWhen.netUnder} net on $${riftScoring.closesWhen.onSize.toLocaleString('en-US')}`,
-                      p.check?.status === 'closed' ? <>Closed at <Time ms={p.rift.closedAt!} /></> : 'Open',
+                      p.check?.status === 'closed' ? (
+                        <>
+                          Closed at <Time ms={p.rift.closedAt!} />
+                        </>
+                      ) : (
+                        'Open'
+                      ),
                     ],
                     ['How long it stayed open', formatDuration(p.check?.durationMs ?? 0)],
                     ['Peak net on $1,000', formatUsd(p.rift.peakNet, { digits: 2 })],
                   ]
                 : [['No rift is open for this currency', 'Nothing to score yet']]
             }
-            foot={<>Faultline never calls a rift a sure profit. The track record shows how long past rifts lasted.</>}
+            foot={
+              <>
+                Faultline never calls a rift a sure profit. The track record shows how long past rifts lasted.
+              </>
+            }
           />
         </div>
 
@@ -236,12 +308,19 @@ export default async function ExchangePage({ params, searchParams }: Props) {
           firstLabel="Route"
           first={
             routable && coin !== 'solana' ? (
-              <>
-                <Swap outputMint={mint!} outputSymbol={sym} cta="Start with step 1" note="Steps 3 and 4 happen on the exchange, not in Faultline." />
-              </>
+              <Swap
+                outputMint={mint!}
+                outputSymbol={sym}
+                cta="Start with step 1"
+                note="Steps 3 and 4 happen on the exchange, not in Faultline."
+              />
             ) : (
               <p className="text-[13.5px]">
-                {!mint ? 'BTC has no route over Solana.' : v.rawPremium <= 0 ? 'This is a discount. Faultline routes premiums only for now.' : 'You already hold SOL: start with step 2.'}
+                {!mint
+                  ? 'BTC has no route over Solana.'
+                  : v.rawPremium <= 0
+                    ? 'This is a discount. Faultline routes premiums only for now.'
+                    : 'You already hold SOL: start with step 2.'}
               </p>
             )
           }

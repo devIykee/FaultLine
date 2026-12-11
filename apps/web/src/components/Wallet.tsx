@@ -5,7 +5,8 @@ import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@sola
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 type WalletClient = ReturnType<typeof makeClient>;
-const makeClient = () => createClient().use(walletWithoutSigner({ chain: 'solana:mainnet', autoConnect: true }));
+const makeClient = () =>
+  createClient().use(walletWithoutSigner({ chain: 'solana:mainnet', autoConnect: true }));
 
 const Ctx = createContext<WalletClient | null>(null);
 
@@ -36,7 +37,8 @@ function Inner({ client }: { client: WalletClient }) {
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node))
+        setOpen(false);
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', close);
@@ -48,7 +50,12 @@ function Inner({ client }: { client: WalletClient }) {
   const solana = wallets.filter((w) => w.chains.some((c) => c.startsWith('solana:')));
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={connected ? 'btn btn-ghost' : 'btn btn-dark'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        className={connected ? 'btn btn-ghost' : 'btn btn-dark'}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
         {connected ? short(connected.account.address) : 'Connect wallet'}
       </button>
       {open && (

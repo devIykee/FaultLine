@@ -1,13 +1,25 @@
 import { formatPct } from '@faultline/core/format';
 import Link from 'next/link';
+import { currency } from '@/lib/currencies';
 import anchors from '@/map/anchors.json';
 import paths from '@/map/paths.json';
-import { currency } from '@/lib/currencies';
 import type { CurrencyRow } from '@/server/queries';
 
-const FILL: Record<string, string> = { thrust3: '#E5603A', thrust2: '#EE9070', thrust1: '#F6C2AE', normal: '#9CC0EE' };
+const FILL: Record<string, string> = {
+  thrust3: '#E5603A',
+  thrust2: '#EE9070',
+  thrust1: '#F6C2AE',
+  normal: '#9CC0EE',
+};
 const A = anchors as Record<string, { x: number; y: number }>;
-const P = paths as { width: number; height: number; top: number; graticule: string; land: string; countries: Record<string, string> };
+const P = paths as {
+  width: number;
+  height: number;
+  top: number;
+  graticule: string;
+  land: string;
+  countries: Record<string, string>;
+};
 
 interface Label {
   fiat: string;
@@ -50,25 +62,55 @@ function placeLabels(rows: CurrencyRow[], max: number): Label[] {
   return out;
 }
 
-export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[]; coin: string; labels?: number; title: string }) {
+export function WorldMap({
+  rows,
+  coin,
+  labels = 5,
+  title,
+}: {
+  rows: CurrencyRow[];
+  coin: string;
+  labels?: number;
+  title: string;
+}) {
   const withMap = rows.filter((r) => currency(r.fiat).mapId);
   const rifts = withMap.filter((r) => r.rift).sort((a, b) => b.rawPremium - a.rawPremium);
   const placed = placeLabels(rifts, labels);
   const href = (fiat: string) => `/street-rate/${fiat}?coin=${coin}`;
   return (
-    <svg viewBox={`0 ${P.top} ${P.width} ${P.height}`} width="100%" role="img" aria-labelledby="map-t map-d" className="block">
+    <svg
+      viewBox={`0 ${P.top} ${P.width} ${P.height}`}
+      width="100%"
+      role="img"
+      aria-labelledby="map-t map-d"
+      className="block"
+    >
       <title id="map-t">{title}</title>
       <desc id="map-d">
-        {withMap.length} currencies with a price for this coin. Coral countries cost more locally, blue cost less. The table lists every value with its sign.
+        {withMap.length} currencies with a price for this coin. Coral countries cost more locally, blue cost
+        less. The table lists every value with its sign.
       </desc>
       <path d={P.graticule} fill="none" stroke="#E2E2DE" strokeWidth=".5" strokeDasharray="1 3" />
       <path d={P.land} fill="#E4E4E0" stroke="#FFFFFF" strokeWidth=".6" />
       {Object.entries(P.countries).map(([id, d]) => {
         const r = withMap.find((x) => currency(x.fiat).mapId === id);
         const fill = r ? (FILL[r.state] ?? '#E4E4E0') : '#E4E4E0';
-        const el = <path d={d} fill={fill} stroke="#FFFFFF" strokeWidth=".6" opacity={r && FILL[r.state] ? 0.9 : 1} />;
+        const el = (
+          <path
+            key={id}
+            d={d}
+            fill={fill}
+            stroke="#FFFFFF"
+            strokeWidth=".6"
+            opacity={r && FILL[r.state] ? 0.9 : 1}
+          />
+        );
         return r ? (
-          <Link key={id} href={href(r.fiat)} aria-label={`${currency(r.fiat).country}, ${formatPct(r.rawPremium, { sign: true, digits: 1 })}`}>
+          <Link
+            key={id}
+            href={href(r.fiat)}
+            aria-label={`${currency(r.fiat).country}, ${formatPct(r.rawPremium, { sign: true, digits: 1 })}`}
+          >
             {el}
           </Link>
         ) : (
@@ -81,12 +123,21 @@ export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[
           const a = A[currency(r.fiat).mapId!]!;
           const c = r.rawPremium > 0 ? '#E5603A' : '#3B7DDD';
           return (
-            <g key={r.fiat} aria-hidden="true">
+            <g key={r.fiat}>
               <circle cx={a.x} cy={a.y} r="9" fill={c} opacity=".16" />
               {r.rawPremium > 0 ? (
                 <circle cx={a.x} cy={a.y} r="3.6" fill={c} stroke="#fff" strokeWidth="1.5" />
               ) : (
-                <rect x={a.x - 3.4} y={a.y - 3.4} width="6.8" height="6.8" rx="1.2" fill={c} stroke="#fff" strokeWidth="1.5" />
+                <rect
+                  x={a.x - 3.4}
+                  y={a.y - 3.4}
+                  width="6.8"
+                  height="6.8"
+                  rx="1.2"
+                  fill={c}
+                  stroke="#fff"
+                  strokeWidth="1.5"
+                />
               )}
             </g>
           );
@@ -95,7 +146,12 @@ export function WorldMap({ rows, coin, labels = 5, title }: { rows: CurrencyRow[
         {placed.map((l) => (
           <Link key={l.fiat} href={href(l.fiat)} tabIndex={-1} aria-hidden="true">
             <rect x={l.x} y={l.y} width={l.w} height="20" rx="6" fill="#fff" stroke="#E9E9E6" />
-            <text x={l.x + l.w / 2} y={l.y + 14} textAnchor="middle" style={{ font: "500 11px 'Satoshi', system-ui", fill: '#111111' }}>
+            <text
+              x={l.x + l.w / 2}
+              y={l.y + 14}
+              textAnchor="middle"
+              style={{ font: "500 11px 'Satoshi', system-ui", fill: '#111111' }}
+            >
               {l.text}
             </text>
           </Link>
@@ -130,12 +186,17 @@ export function MapTopList({ rows, coin }: { rows: CurrencyRow[]; coin: string }
     <ol className="mt-3 flex flex-col divide-y divide-rule min-[720px]:hidden">
       {top.map((r, i) => (
         <li key={r.fiat}>
-          <Link href={`/street-rate/${r.fiat}?coin=${coin}`} className="flex items-center justify-between py-2.5">
+          <Link
+            href={`/street-rate/${r.fiat}?coin=${coin}`}
+            className="flex items-center justify-between py-2.5"
+          >
             <span>
               <span className="mr-2 text-ink-3">{i + 1}</span>
               {currency(r.fiat).country}
             </span>
-            <b className={`font-medium ${r.rawPremium > 0 ? 'text-coral-ink' : 'text-blue-ink'}`}>{formatPct(r.rawPremium, { sign: true, digits: 1 })}</b>
+            <b className={`font-medium ${r.rawPremium > 0 ? 'text-coral-ink' : 'text-blue-ink'}`}>
+              {formatPct(r.rawPremium, { sign: true, digits: 1 })}
+            </b>
           </Link>
         </li>
       ))}

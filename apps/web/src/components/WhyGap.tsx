@@ -11,14 +11,19 @@ export function WhyGap() {
       <div className="k">Why the gap exists</div>
       <ul className="mt-3 flex flex-col gap-3 text-[13.5px] opacity-95">
         <li>
-          Across 40,767,585 LocalBitcoins trades in 81 currencies, the average premium was 11% for currencies with capital controls against 1% elsewhere.{' '}
+          Across 40,767,585 LocalBitcoins trades in 81 currencies, the average premium was 11% for currencies
+          with capital controls against 1% elsewhere.{' '}
           <a className="underline" href="https://arxiv.org/html/2410.22443v2">
             Niu
           </a>
         </li>
         <li>
-          Gaps between countries lasted hours, sometimes weeks, across 34 exchanges in 19 countries, while gaps within a country stayed under 1%.{' '}
-          <a className="underline" href="https://personal.lse.ac.uk/makarov1/index_files/CryptocurrencyMarkets.pdf">
+          Gaps between countries lasted hours, sometimes weeks, across 34 exchanges in 19 countries, while
+          gaps within a country stayed under 1%.{' '}
+          <a
+            className="underline"
+            href="https://personal.lse.ac.uk/makarov1/index_files/CryptocurrencyMarkets.pdf"
+          >
             Makarov and Schoar
           </a>
         </li>

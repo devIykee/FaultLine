@@ -6,8 +6,10 @@ type Mode = 'clock' | 'seconds' | 'ago' | 'datetime' | 'date';
 function fmt(ms: number, mode: Mode, now: number): string {
   const d = new Date(ms);
   if (mode === 'clock') return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  if (mode === 'seconds') return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  if (mode === 'date') return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (mode === 'seconds')
+    return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (mode === 'date')
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   if (mode === 'datetime')
     return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
   const min = Math.max(0, Math.round((now - ms) / 60_000));

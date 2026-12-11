@@ -16,7 +16,11 @@ import { poolMarket } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: Promise<{ burstId: string; pool: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ burstId: string; pool: string }>;
+}): Promise<Metadata> {
   const { burstId, pool } = await params;
   const m = await poolMarket(await getDb(), burstId, pool).catch(() => null);
   return m ? { title: `${m.market.symbol ?? 'Token'} market` } : {};
@@ -32,25 +36,47 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
   const { burst, market, token, safety } = m;
   const sym = market.symbol ?? 'Token';
   const isOrig = market.role === 'original';
-  const warnings = safety.checks.filter((c) => c.level === 'warn' || c.level === 'block').map((c) => c.text.charAt(0).toLowerCase() + c.text.slice(1));
+  const warnings = safety.checks
+    .filter((c) => c.level === 'warn' || c.level === 'block')
+    .map((c) => c.text.charAt(0).toLowerCase() + c.text.slice(1));
   const price = market.priceUsd;
   const pts = m.candles.map((c) => ({ t: c.t, v: c.c }));
   const vmax = pts.length ? Math.max(...pts.map((p) => p.v)) : 0;
   const launchAt = token?.createdAt ?? burst.startedAt;
   const href = `/seismograph/${burst.id}/market/${pool}`;
-  const where = market.isBondingCurve ? `Trading on the ${dexName(market.dex)} bonding curve.` : `Trading on ${dexName(market.dex)}.`;
+  const where = market.isBondingCurve
+    ? `Trading on the ${dexName(market.dex)} bonding curve.`
+    : `Trading on ${dexName(market.dex)}.`;
   return (
     <Shell
       section="seismograph"
       vitals={[
-        { label: 'Since spotted', value: market.change == null ? '—' : formatPct(market.change, { sign: true, digits: 0 }) },
+        {
+          label: 'Since spotted',
+          value: market.change == null ? '—' : formatPct(market.change, { sign: true, digits: 0 }),
+        },
         { label: 'Price', value: price == null ? '—' : formatPrice(price) },
         { label: 'Liquidity', value: market.reserveUsd == null ? '—' : formatCompactUsd(market.reserveUsd) },
         { label: 'Holders', value: token?.holders == null ? '—' : formatInt(token.holders) },
       ]}
-      journey={{ current: [4, 5], links: { 1: '/', 2: `/seismograph/${burst.id}`, 3: `/seismograph/${burst.id}#connect`, 4: '#evaluate', 5: '#act' } }}
+      journey={{
+        current: [4, 5],
+        links: {
+          1: '/',
+          2: `/seismograph/${burst.id}`,
+          3: `/seismograph/${burst.id}#connect`,
+          4: '#evaluate',
+          5: '#act',
+        },
+      }}
     >
-      <Breadcrumb items={[{ label: 'Signals', href: '/seismograph' }, { label: burst.label, href: `/seismograph/${burst.id}` }, { label: `${sym} market` }]} />
+      <Breadcrumb
+        items={[
+          { label: 'Signals', href: '/seismograph' },
+          { label: burst.label, href: `/seismograph/${burst.id}` },
+          { label: `${sym} market` },
+        ]}
+      />
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
         <div className="flex min-w-0 flex-col gap-5">
           <section id="evaluate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">
@@ -66,11 +92,14 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
                   {sym}
                 </h1>
                 <p className="mt-3 max-w-[520px] text-[15px] text-ink-2">
-                  {where} {isOrig ? 'The first token' : 'A copycat'} in the {burst.label} burst, launched at <Time ms={launchAt} />.
+                  {where} {isOrig ? 'The first token' : 'A copycat'} in the {burst.label} burst, launched at{' '}
+                  <Time ms={launchAt} />.
                 </p>
               </div>
               <div>
-                <b className="num big72">{market.change == null ? '—' : formatPct(market.change, { sign: true, digits: 0 })}</b>
+                <b className="num big72">
+                  {market.change == null ? '—' : formatPct(market.change, { sign: true, digits: 0 })}
+                </b>
                 <p className="mt-2 text-[12.5px] text-ink-3">
                   Price since Faultline spotted the burst at <Time ms={burst.detectedAt} />
                 </p>
@@ -91,7 +120,11 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
               </div>
               <div>
                 <span>Buyers / sellers, 1 h</span>
-                <b>{market.buyersH1 == null ? '—' : `${formatInt(market.buyersH1)} / ${formatInt(market.sellersH1 ?? 0)}`}</b>
+                <b>
+                  {market.buyersH1 == null
+                    ? '—'
+                    : `${formatInt(market.buyersH1)} / ${formatInt(market.sellersH1 ?? 0)}`}
+                </b>
               </div>
               <div>
                 <span>Holders</span>
@@ -107,14 +140,49 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
                 height={260}
                 color="#111111"
                 area="rgba(17,17,17,.05)"
-                marker={{ t: burst.detectedAt, label: <>Spotted <Time ms={burst.detectedAt} mode="seconds" /></> }}
+                marker={{
+                  t: burst.detectedAt,
+                  label: (
+                    <>
+                      Spotted <Time ms={burst.detectedAt} mode="seconds" />
+                    </>
+                  ),
+                }}
                 tag={price != null ? `${formatPrice(price)} now` : undefined}
-                yTicks={vmax ? [{ v: vmax / 2, label: formatPrice(vmax / 2) }, { v: vmax, label: formatPrice(vmax) }] : []}
-                xLabels={pts.length ? [{ t: pts[0]!.t, label: <>Launch <Time ms={launchAt} /></> }, { t: pts.at(-1)!.t, label: 'Now' }] : []}
+                yTicks={
+                  vmax
+                    ? [
+                        { v: vmax / 2, label: formatPrice(vmax / 2) },
+                        { v: vmax, label: formatPrice(vmax) },
+                      ]
+                    : []
+                }
+                xLabels={
+                  pts.length
+                    ? [
+                        {
+                          t: pts[0]!.t,
+                          label: (
+                            <>
+                              Launch <Time ms={launchAt} />
+                            </>
+                          ),
+                        },
+                        { t: pts.at(-1)!.t, label: 'Now' },
+                      ]
+                    : []
+                }
                 ariaLabel={`${sym} price since launch, with volume`}
               />
               <p className="source">
-                Prices and trades from CoinGecko's on-chain pool data{market.takenAt ? <>, <Time ms={market.takenAt} />.</> : '.'}
+                Prices and trades from CoinGecko's on-chain pool data
+                {market.takenAt ? (
+                  <>
+                    , <Time ms={market.takenAt} />.
+                  </>
+                ) : (
+                  '.'
+                )}
               </p>
             </div>
           </section>
@@ -146,7 +214,16 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
                   </li>
                 ))}
               </ul>
-              <p className="source">From CoinGecko token data{token?.infoFetchedAt ? <>, <Time ms={token.infoFetchedAt} />.</> : '.'}</p>
+              <p className="source">
+                From CoinGecko token data
+                {token?.infoFetchedAt ? (
+                  <>
+                    , <Time ms={token.infoFetchedAt} />.
+                  </>
+                ) : (
+                  '.'
+                )}
+              </p>
             </section>
             <section className="card px-[22px] py-5" aria-labelledby="curve">
               <h2 id="curve" className="h2">
@@ -155,15 +232,31 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
               {market.isBondingCurve && !token?.graduatedAt ? (
                 <>
                   <p className="mt-3">
-                    <b className="num text-[52px]">{market.graduationPct == null ? '—' : `${Math.round(market.graduationPct)}%`}</b> <span className="text-ink-3">filled</span>
+                    <b className="num text-[52px]">
+                      {market.graduationPct == null ? '—' : `${Math.round(market.graduationPct)}%`}
+                    </b>{' '}
+                    <span className="text-ink-3">filled</span>
                   </p>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-fill" aria-hidden="true">
-                    <div className="h-full rounded-full bg-green" style={{ width: `${Math.min(100, market.graduationPct ?? 0)}%` }} />
+                    <div
+                      className="h-full rounded-full bg-green"
+                      style={{ width: `${Math.min(100, market.graduationPct ?? 0)}%` }}
+                    />
                   </div>
-                  <p className="mt-3 text-[13px] text-ink-2">At 100% the token moves to PumpSwap. Faultline counts that as graduating.</p>
+                  <p className="mt-3 text-[13px] text-ink-2">
+                    At 100% the token moves to PumpSwap. Faultline counts that as graduating.
+                  </p>
                 </>
               ) : (
-                <p className="mt-3 text-[13.5px] text-ink-2">{token?.graduatedAt ? <>Graduated at <Time ms={token.graduatedAt} mode="datetime" />.</> : 'This pool is not a bonding curve.'}</p>
+                <p className="mt-3 text-[13.5px] text-ink-2">
+                  {token?.graduatedAt ? (
+                    <>
+                      Graduated at <Time ms={token.graduatedAt} mode="datetime" />.
+                    </>
+                  ) : (
+                    'This pool is not a bonding curve.'
+                  )}
+                </p>
               )}
             </section>
           </div>
@@ -171,14 +264,18 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
           <ScoringBox
             intro={
               <>
-                Set when the burst was detected at <Time ms={burst.detectedAt} mode="seconds" /> and written into its Solana receipt, so the rules can't change after the fact.
+                Set when the burst was detected at <Time ms={burst.detectedAt} mode="seconds" /> and written
+                into its Solana receipt, so the rules can't change after the fact.
               </>
             }
             head={['Check', 'Deadline', 'Now']}
             rows={m.checks.map((c) => [
-              c.id === 'original_graduates' ? `${burst.originalSymbol ?? 'The original'} graduates from its bonding curve` : c.label,
+              c.id === 'original_graduates'
+                ? `${burst.originalSymbol ?? 'The original'} graduates from its bonding curve`
+                : c.label,
               <>
-                {c.id === 'original_graduates' ? '24 h' : '6 h'}, by <Time ms={c.deadline} mode={c.id === 'original_graduates' ? 'datetime' : 'clock'} />
+                {c.id === 'original_graduates' ? '24 h' : '6 h'}, by{' '}
+                <Time ms={c.deadline} mode={c.id === 'original_graduates' ? 'datetime' : 'clock'} />
               </>,
               c.detail,
             ])}
@@ -201,9 +298,16 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
           firstLabel="Trade"
           first={
             safety.blocked ? (
-              <p className="text-[13.5px]">Faultline won't route a swap to this token: {warnings.join('; ')}.</p>
+              <p className="text-[13.5px]">
+                Faultline won't route a swap to this token: {warnings.join('; ')}.
+              </p>
             ) : (
-              <Swap outputMint={market.tokenAddress} outputSymbol={sym} warnings={warnings} note="Routed by Jupiter. You review the amounts before anything is signed." />
+              <Swap
+                outputMint={market.tokenAddress}
+                outputSymbol={sym}
+                warnings={warnings}
+                note="Routed by Jupiter. You review the amounts before anything is signed."
+              />
             )
           }
           watch={{ key: `market:${pool}`, label: `${sym} market`, href }}

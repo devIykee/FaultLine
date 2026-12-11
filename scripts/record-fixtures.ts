@@ -30,22 +30,35 @@ function save(name: string, body: unknown) {
 }
 const gap = key ? 300 : 4000;
 
-const newPools = (await get(`${gt}/networks/solana/new_pools?include=base_token,dex`)) as { data: { id: string; relationships: { base_token: { data: { id: string } } } }[] };
+const newPools = (await get(`${gt}/networks/solana/new_pools?include=base_token,dex`)) as {
+  data: { id: string; relationships: { base_token: { data: { id: string } } } }[];
+};
 save('new_pools', newPools);
 const poolIds = newPools.data.slice(0, 10).map((p) => p.id.replace(/^solana_/, ''));
-const tokenIds = newPools.data.slice(0, 10).map((p) => p.relationships.base_token.data.id.replace(/^solana_/, ''));
+const tokenIds = newPools.data
+  .slice(0, 10)
+  .map((p) => p.relationships.base_token.data.id.replace(/^solana_/, ''));
 await sleep(gap);
 save('pools_multi', await get(`${gt}/networks/solana/pools/multi/${poolIds.join(',')}`));
 await sleep(gap);
-save('tokens_multi', await get(`${gt}/networks/solana/tokens/multi/${tokenIds.join(',')}?include_composition=true`));
+save(
+  'tokens_multi',
+  await get(`${gt}/networks/solana/tokens/multi/${tokenIds.join(',')}?include_composition=true`),
+);
 await sleep(gap);
 save('token_info', await get(`${gt}/networks/solana/tokens/${tokenIds[0]}/info`));
 await sleep(gap);
 save('token_pools', await get(`${gt}/networks/solana/tokens/${tokenIds[0]}/pools`));
 await sleep(gap);
-save('ohlcv_minute', await get(`${gt}/networks/solana/pools/${poolIds[0]}/ohlcv/minute?aggregate=1&limit=60`));
+save(
+  'ohlcv_minute',
+  await get(`${gt}/networks/solana/pools/${poolIds[0]}/ohlcv/minute?aggregate=1&limit=60`),
+);
 await sleep(gap);
-save('ohlcv_second', await get(`${gt}/networks/solana/pools/${poolIds[0]}/ohlcv/second?aggregate=15&limit=60`));
+save(
+  'ohlcv_second',
+  await get(`${gt}/networks/solana/pools/${poolIds[0]}/ohlcv/second?aggregate=15&limit=60`),
+);
 await sleep(gap);
 save('trending_pools', await get(`${gt}/networks/solana/trending_pools?duration=5m`));
 await sleep(gap);
@@ -55,5 +68,12 @@ save('tickers_tether_p2', await get(`${cg}/coins/tether/tickers?page=2&depth=tru
 await sleep(gap);
 save('exchange_rates', await get(`${cg}/exchange_rates`));
 const jh: Record<string, string> = jupKey ? { 'x-api-key': jupKey } : {};
-save('jup_order_quote', await get(`${JUP_BASE}/order?inputMint=${MINTS.SOL}&outputMint=${MINTS.USDC}&amount=10000000`, jh));
-console.log(key ? 'Recorded with the Pro key.' : 'Recorded keyless (no COINGECKO_API_KEY): second-level OHLCV will be an error body.');
+save(
+  'jup_order_quote',
+  await get(`${JUP_BASE}/order?inputMint=${MINTS.SOL}&outputMint=${MINTS.USDC}&amount=10000000`, jh),
+);
+console.log(
+  key
+    ? 'Recorded with the Pro key.'
+    : 'Recorded keyless (no COINGECKO_API_KEY): second-level OHLCV will be an error body.',
+);

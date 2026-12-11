@@ -9,7 +9,17 @@ export const margin = (r: Rate) => {
   return `±${m < 1 ? m.toFixed(1) : Math.round(m)}`;
 };
 
-export function TrackRow({ call, r, compared, digits = 0 }: { call: string; r: Rate; compared: string; digits?: number }) {
+export function TrackRow({
+  call,
+  r,
+  compared,
+  digits = 0,
+}: {
+  call: string;
+  r: Rate;
+  compared: string;
+  digits?: number;
+}) {
   return (
     <tr>
       <td>{call}</td>
@@ -28,7 +38,11 @@ export function TrackRow({ call, r, compared, digits = 0 }: { call: string; r: R
   );
 }
 
-export function TrackRecordCard({ rows }: { rows: { call: string; r: Rate; compared: string; digits?: number }[] }) {
+export function TrackRecordCard({
+  rows,
+}: {
+  rows: { call: string; r: Rate; compared: string; digits?: number }[];
+}) {
   return (
     <article className="card px-[22px] py-5" aria-labelledby="tr">
       <div className="h2row">

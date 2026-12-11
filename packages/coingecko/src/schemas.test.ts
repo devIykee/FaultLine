@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import * as s from './schemas.js';
-import { RateLimiter } from './limiter.js';
-import { backoffDelay } from './stream.js';
 import { CreditMeter } from './credits.js';
+import { RateLimiter } from './limiter.js';
+import * as s from './schemas.js';
+import { backoffDelay } from './stream.js';
 
 const fx = (n: string) =>
   JSON.parse(readFileSync(new URL(`../../../fixtures/recorded/${n}.json`, import.meta.url), 'utf8'));

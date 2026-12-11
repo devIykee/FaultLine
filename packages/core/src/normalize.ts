@@ -28,12 +28,12 @@ const AFFIXES = new Set([
   'an',
 ]);
 
-const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Emoji_Component}‍️]/gu;
+const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Emoji_Component}]|\u200d|\ufe0f/gu;
 const VERSION = /\s(v?\d+(\.\d+)?|ii|iii)$/;
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 export function normalizeName(name: string | null | undefined, symbol?: string | null): Normalized {
-  const source = (name && name.trim()) || (symbol && symbol.trim()) || '';
+  const source = name?.trim() || symbol?.trim() || '';
   // 1. split camelCase before lowercasing
   let s = source.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2');
   // 2. NFKC + lowercase

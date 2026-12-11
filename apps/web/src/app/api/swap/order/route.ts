@@ -19,23 +19,41 @@ const body = z.object({
 
 /** B10 step 2: checks the input, then asks Jupiter /order. Output mints: originals of published bursts and route coins. */
 export async function POST(req: Request) {
-  if (rateLimited(req, 'swap', 10)) return NextResponse.json({ error: 'Too many swap requests. Try again in a minute.' }, { status: 429 });
+  if (rateLimited(req, 'swap', 10))
+    return NextResponse.json({ error: 'Too many swap requests. Try again in a minute.' }, { status: 429 });
   const p = body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ error: 'Send outputMint, amountSol (up to 5 SOL) and optionally taker.' }, { status: 400 });
+  if (!p.success)
+    return NextResponse.json(
+      { error: 'Send outputMint, amountSol (up to 5 SOL) and optionally taker.' },
+      { status: 400 },
+    );
   const { outputMint, amountSol, taker } = p.data;
   try {
     const routeCoins = new Set(Object.values(ROUTE_MINT).filter(Boolean) as string[]);
     if (!routeCoins.has(outputMint) || outputMint === MINTS.SOL) {
       const db = await getDb();
-      const [hit] = await rows(db, sql`select 1 as ok from bursts where original_address = ${outputMint} limit 1`);
-      if (!hit) return NextResponse.json({ error: 'This token is not one Faultline can route to.' }, { status: 400 });
+      const [hit] = await rows(
+        db,
+        sql`select 1 as ok from bursts where original_address = ${outputMint} limit 1`,
+      );
+      if (!hit)
+        return NextResponse.json({ error: 'This token is not one Faultline can route to.' }, { status: 400 });
     }
-    const o = await jupiter().order({ inputMint: MINTS.SOL, outputMint, amount: String(Math.round(amountSol * 1e9)), taker });
+    const o = await jupiter().order({
+      inputMint: MINTS.SOL,
+      outputMint,
+      amount: String(Math.round(amountSol * 1e9)),
+      taker,
+    });
     if ('error' in o) {
       const busy = o.status === 429 || o.status === 503;
-      return NextResponse.json({ error: busy ? 'busy' : 'no_route', detail: o.error }, { status: busy ? 503 : 404 });
+      return NextResponse.json(
+        { error: busy ? 'busy' : 'no_route', detail: o.error },
+        { status: busy ? 503 : 404 },
+      );
     }
-    if (o.errorCode || (taker && !o.transaction) || o.outAmount === '0') return NextResponse.json({ error: 'no_route', detail: o.errorMessage ?? null }, { status: 404 });
+    if (o.errorCode || (taker && !o.transaction) || o.outAmount === '0')
+      return NextResponse.json({ error: 'no_route', detail: o.errorMessage ?? null }, { status: 404 });
     return NextResponse.json({
       transaction: o.transaction ?? null,
       requestId: o.requestId,
@@ -50,7 +68,8 @@ export async function POST(req: Request) {
       slippageBps: o.slippageBps ?? null,
     });
   } catch (e) {
-    if ((e as Error).name === 'BusyError' || (e as Error).message.startsWith('Busy')) return NextResponse.json({ error: 'busy' }, { status: 503 });
+    if ((e as Error).name === 'BusyError' || (e as Error).message.startsWith('Busy'))
+      return NextResponse.json({ error: 'busy' }, { status: 503 });
     return jsonError(e);
   }
 }

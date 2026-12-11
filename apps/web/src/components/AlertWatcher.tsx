@@ -2,7 +2,14 @@
 import { useEffect, useState } from 'react';
 import { type AlertRule, readAlerts, saveAlerts } from '@/lib/alerts';
 
-type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** The fields the alert checks read from the API responses it polls. */
+type J = {
+  market?: { priceUsd?: number | null; graduationPct?: number | null };
+  token?: { graduatedAt?: number | string | null };
+  burst?: { gtTrendingAt?: number | string | null };
+  venue?: { rawPremium?: number | null; costs?: { net?: number | null } };
+  rift?: { closedAt?: number | string | null };
+};
 
 function crossed(a: AlertRule, j: J): boolean {
   switch (a.kind) {
@@ -37,7 +44,8 @@ export function AlertWatcher() {
           .catch(() => null);
         if (j && crossed(a, j)) {
           const text = `Faultline alert: ${a.label}.`;
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Faultline', { body: text });
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
+            new Notification('Faultline', { body: text });
           else setShown(text);
         } else keep.push(a);
       }
@@ -49,7 +57,10 @@ export function AlertWatcher() {
   }, []);
   if (!shown) return null;
   return (
-    <div role="alert" className="card fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 !bg-white p-4">
+    <div
+      role="alert"
+      className="card fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 !bg-white p-4"
+    >
       <p className="text-[13.5px]">{shown}</p>
       <button type="button" className="btn btn-ghost !min-h-9" onClick={() => setShown(null)}>
         Close

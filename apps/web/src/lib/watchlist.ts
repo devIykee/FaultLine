@@ -45,7 +45,9 @@ export function useWatchlist() {
   const has = useCallback((key: string) => list.some((i) => i.key === key), [list]);
   const toggle = useCallback((item: Omit<WatchItem, 'addedAt'>) => {
     const cur = readWatchlist();
-    const next = cur.some((i) => i.key === item.key) ? cur.filter((i) => i.key !== item.key) : [{ ...item, addedAt: Date.now() }, ...cur];
+    const next = cur.some((i) => i.key === item.key)
+      ? cur.filter((i) => i.key !== item.key)
+      : [{ ...item, addedAt: Date.now() }, ...cur];
     write(next);
     return next.some((i) => i.key === item.key);
   }, []);
