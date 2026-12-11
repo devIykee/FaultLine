@@ -19,7 +19,16 @@ import {
 import { getAddMemoInstruction } from '@solana-program/memo';
 
 export async function loadAttestor(base58Secret: string): Promise<KeyPairSigner> {
-  return createKeyPairSignerFromBytes(getBase58Encoder().encode(base58Secret));
+  // Pasted values often carry spaces, newlines or quotes. Errors from the decoder include the input,
+  // so they are replaced with one that names the problem but never the secret.
+  const s = base58Secret.trim().replace(/^["']|["']$/g, '');
+  try {
+    return await createKeyPairSignerFromBytes(getBase58Encoder().encode(s));
+  } catch {
+    throw new Error(
+      `ATTESTOR_SECRET_KEY is not a valid base58 64-byte secret key (length ${s.length}). Check the value; it is not printed here.`,
+    );
+  }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
