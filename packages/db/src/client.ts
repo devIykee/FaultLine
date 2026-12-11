@@ -26,6 +26,19 @@ export function findMigrations(): string {
   throw new Error('Database migrations not found. Set MIGRATIONS_DIR to the packages/db/drizzle folder.');
 }
 
+/**
+ * drizzle-orm's postgres-js driver makes the date serializers pass values through untouched, which is
+ * fine for typed queries (drizzle turns Dates into strings first) but breaks raw sql`` templates with
+ * a Date parameter: postgres-js picks the timestamptz type for it and then fails to write the Date.
+ * PGlite accepts Dates, so only a real Postgres shows this. Call after every drizzle() on the client.
+ */
+export function serializeDates(serializers: Record<string, (x: unknown) => unknown>): void {
+  for (const oid of ['1082', '1114', '1184']) {
+    const inner = serializers[oid] ?? ((x: unknown) => x);
+    serializers[oid] = (x: unknown) => (x instanceof Date ? x.toISOString() : inner(x));
+  }
+}
+
 /** Postgres for the app (DATABASE_URL). */
 export async function connectPostgres(
   url: string,
@@ -39,6 +52,7 @@ export async function connectPostgres(
     const { migrate } = await import('drizzle-orm/postgres-js/migrator');
     await migrate(drizzle(sql), { migrationsFolder: migrationsDir });
   }
+  serializeDates(sql.options.serializers);
   return { db, close: () => sql.end({ timeout: 5 }) };
 }
 

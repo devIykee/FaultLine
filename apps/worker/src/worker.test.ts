@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Transport } from '@faultline/coingecko';
 import { hashPayload } from '@faultline/core';
-import { connectPglite, t } from '@faultline/db';
+import { connectPglite, connectPostgres, t } from '@faultline/db';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { binStart } from './ingest.js';
@@ -46,7 +46,10 @@ const transport: Transport = async (path) => {
 
 let w: Awaited<ReturnType<typeof createWorker>>;
 beforeAll(async () => {
-  const { db } = await connectPglite();
+  // TEST_DATABASE_URL (an empty database) runs this against a real Postgres, which PGlite does not
+  // fully match: for example postgres-js and raw sql`` Date parameters.
+  const url = process.env.TEST_DATABASE_URL;
+  const { db } = url ? await connectPostgres(url) : await connectPglite();
   w = await createWorker(
     {
       coingeckoKey: 'test',
