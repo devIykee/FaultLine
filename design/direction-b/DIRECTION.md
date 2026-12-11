@@ -79,4 +79,4 @@ Big numbers are light, not heavy. That is the main contrast with the old directi
 
 ## Status
 
-These changes are already folded into `faultline-build-prompt.md` (B0, B4, B12, B20).
+These changes are already folded into `docs/faultline-build-prompt.md` (B0, B4, B12, B20).

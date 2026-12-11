@@ -101,7 +101,7 @@ The CoinGecko server that uses your key needs you to sign in once: start `claude
 In the `faultline` folder, run `claude`, then send this one line. Setting a goal starts the work right away, and Claude Code keeps going until a separate check confirms the goal is met:
 
 ```text
-/goal Faultline is built as specified in faultline-build-prompt.md (read all of Part B first). Done when every item in section B19 "Definition of done" is ticked in docs/STATUS.md with the command and its output shown in this conversation: pnpm check and pnpm e2e exit 0, pnpm worker:smoke ran for 10 minutes against the live APIs and wrote data, and pnpm scan:secrets finds nothing. Items that need Iyke (deploying, funding, pushing) are listed in docs/STATUS.md instead of blocking. Stop after 300 turns if not met.
+/goal Faultline is built as specified in docs/faultline-build-prompt.md (read all of Part B first). Done when every item in section B19 "Definition of done" is ticked in docs/STATUS.md with the command and its output shown in this conversation: pnpm check and pnpm e2e exit 0, pnpm worker:smoke ran for 10 minutes against the live APIs and wrote data, and pnpm scan:secrets finds nothing. Items that need Iyke (deploying, funding, pushing) are listed in docs/STATUS.md instead of blocking. Stop after 300 turns if not met.
 ```
 
 If you hit a usage limit, the goal pauses and picks up again after the reset. Watch the first few minutes. If it heads the wrong way, press Esc and correct it.
@@ -1116,7 +1116,7 @@ Never cut receipts, the track record, the credit line, the secret scans or the s
 
 ```markdown
 # Faultline
-Spec: faultline-build-prompt.md (Part B). Progress and evidence: docs/STATUS.md. API facts: docs/API-NOTES.md.
+Spec: docs/faultline-build-prompt.md (Part B). Progress and evidence: docs/STATUS.md. API facts: docs/API-NOTES.md.
 
 # Commands
 - Install: pnpm install

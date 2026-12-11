@@ -1,5 +1,5 @@
 # Faultline
-Spec: faultline-build-prompt.md (Part B). Progress and evidence: docs/STATUS.md. API facts: docs/API-NOTES.md.
+Spec: docs/faultline-build-prompt.md (Part B). Progress and evidence: docs/STATUS.md. API facts: docs/API-NOTES.md.
 
 # Commands
 - Install: pnpm install
