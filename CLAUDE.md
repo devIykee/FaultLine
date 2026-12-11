@@ -17,6 +17,7 @@ Spec: docs/faultline-build-prompt.md (Part B). Progress and evidence: docs/STATU
 - Check an endpoint in the CoinGecko docs MCP or skill before coding against it, and note it in docs/API-NOTES.md.
 - Sample data only with FIXTURE_MODE=1, always with the "Sample data" badge.
 - The look is design/direction-c: no pills, hairline white cards, trays for short steps (Satoshi, fetched by pnpm fonts:fetch; the font files are never committed).
+- Street Rate can be switched off at /admin (docs/ADMIN.md). Any new Street Rate link, card or route must check `streetRateVisible()` (pages) or `streetRateGone()` (API routes).
 
 # Gotchas
 - Tests and fixture mode use PGlite. The app itself needs DATABASE_URL.

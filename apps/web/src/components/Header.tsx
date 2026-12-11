@@ -8,7 +8,7 @@ import { ConnectWallet } from './Wallet';
  * sections in the middle (a bottom tab bar on phones), alerts, watchlist and menu on the right. The
  * wallet is a secondary button: only the Route action needs it.
  */
-export function Header({ sample }: { sample: boolean }) {
+export function Header({ sample, streetRate = true }: { sample: boolean; streetRate?: boolean }) {
   return (
     <header className="topbar">
       <div className="app !pb-0">
@@ -19,7 +19,7 @@ export function Header({ sample }: { sample: boolean }) {
               Faultline
             </b>
           </Link>
-          <TopNav />
+          <TopNav streetRate={streetRate} />
           <div className="flex items-center gap-1">
             {sample && (
               <span
@@ -33,7 +33,7 @@ export function Header({ sample }: { sample: boolean }) {
             <span className="ml-1 hidden min-[640px]:inline-flex">
               <ConnectWallet />
             </span>
-            <HeaderMenu wallet={<ConnectWallet />} />
+            <HeaderMenu wallet={<ConnectWallet />} streetRate={streetRate} />
           </div>
         </div>
       </div>

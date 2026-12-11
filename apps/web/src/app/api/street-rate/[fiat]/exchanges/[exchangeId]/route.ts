@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/server/db';
+import { streetRateGone } from '@/server/features';
 import { jsonError } from '@/server/http';
 import { exchangePage } from '@/server/queries';
 import { coinQuery } from '@/server/schemas';
@@ -12,6 +13,8 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ fiat: string; exchangeId: string }> },
 ) {
+  const gone = await streetRateGone();
+  if (gone) return gone;
   const p = coinQuery.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   const { fiat, exchangeId } = await params;
   if (!p.success || !/^[a-zA-Z]{3}$/.test(fiat) || !/^[a-z0-9_-]{1,64}$/.test(exchangeId))

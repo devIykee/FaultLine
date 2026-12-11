@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { CoinGecko, G4Stream, liveTransport, type Transport } from '@faultline/coingecko';
 import { ThemeIndex } from '@faultline/core';
-import { connectPglite, connectPostgres, type Db, t } from '@faultline/db';
+import { connectPglite, connectPostgres, type Db, readSettings, t } from '@faultline/db';
 import { Jupiter } from '@faultline/solana';
 import pino from 'pino';
 import { checkKey, loadMeter, saveMeter } from './credits.js';
@@ -124,6 +124,7 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
     counters,
     credits: { today: cg.meter.usage, estimated: cg.meter.credits },
     slowdown: ctx.slowdown,
+    streetRateCollect: gate.on,
     restQueue: cg.limiter.pending,
     infoQueue: seismo.infoQueue.length,
     receipts: {
@@ -146,16 +147,49 @@ export async function createWorker(cfg: WorkerConfig, opts: { db?: Db; now?: () 
   sched.add('news', 600_000, () => checkNews(ctx));
   sched.add('outcomes', 300_000, () => checkOutcomes(ctx));
   sched.add('prune-themes', 3600_000, async () => themes.prune(ctx.now()), { runAtStart: false });
-  // Street Rate
-  sched.add('global-prices', 60_000, () => street.refreshGlobal());
-  sched.add('fx', 300_000, () => street.refreshFx());
-  sched.add('jupiter-fee', 1800_000, () => street.refreshJupiterFee());
-  sched.add('discover', 24 * 3600_000, () => street.discover());
-  sched.add('street-snapshot', 300_000, async () => {
-    const [any] = await ctx.db.select({ c: t.marketUniverse.coinId }).from(t.marketUniverse).limit(1);
-    if (!any) return; // discovery has not finished yet
-    return street.snapshot();
-  });
+  // Street Rate. An admin can pause these at /admin (settings.streetRateCollect) to save credits;
+  // the setting is read at most every 30 s.
+  let gate = { at: 0, on: true };
+  const streetOn = async () => {
+    if (ctx.now() - gate.at > 30_000) {
+      const on = await readSettings(ctx.db)
+        .then((s) => s.streetRateCollect)
+        .catch(() => gate.on);
+      if (on !== gate.on) log.info({ on }, 'street rate collection switched');
+      gate = { at: ctx.now(), on };
+    }
+    return gate.on;
+  };
+  const street$ = (run: () => Promise<unknown>) => async () => ((await streetOn()) ? run() : undefined);
+  sched.add(
+    'global-prices',
+    60_000,
+    street$(() => street.refreshGlobal()),
+  );
+  sched.add(
+    'fx',
+    300_000,
+    street$(() => street.refreshFx()),
+  );
+  sched.add(
+    'jupiter-fee',
+    1800_000,
+    street$(() => street.refreshJupiterFee()),
+  );
+  sched.add(
+    'discover',
+    24 * 3600_000,
+    street$(() => street.discover()),
+  );
+  sched.add(
+    'street-snapshot',
+    300_000,
+    street$(async () => {
+      const [any] = await ctx.db.select({ c: t.marketUniverse.coinId }).from(t.marketUniverse).limit(1);
+      if (!any) return; // discovery has not finished yet
+      return street.snapshot();
+    }),
+  );
   // Upkeep
   sched.add('receipts', 5_000, () => receipts.step(), { slowable: false });
   sched.add('credits-save', 60_000, () => saveMeter(ctx), { slowable: false, runAtStart: false });

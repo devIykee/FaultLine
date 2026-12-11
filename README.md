@@ -131,6 +131,13 @@ CoinGecko Analyst gives 500,000 credits a month. The steady-state plan is about 
 - **Bursts need history.** A theme's usual share needs a few hours of baseline, so a freshly started worker publishes no bursts at first.
 - Only originals are routed for swaps. Copycat markets show the data, plus the reason they cannot be traded here.
 
+## Admin panel
+
+`/admin` signs in with `ADMIN_PASSWORD` (a web service variable) and shows worker health, Seismograph
+activity, CoinGecko usage and receipts. It has two switches: **Street Rate on the site** hides Street Rate
+from every page, nav and API route (they answer 404, and Today leads with the Seismograph), and **Street
+Rate data collection** pauses the worker's Street Rate jobs to save credits. See `docs/ADMIN.md`.
+
 ## Deploy on Railway
 
 Three services in one project: `web`, `worker` and `Postgres`. The live deploy was created this way and is deployed with the Railway CLI. Connecting the GitHub repo instead also works.

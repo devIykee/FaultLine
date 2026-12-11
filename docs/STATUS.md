@@ -4,6 +4,8 @@ Last updated: 11 Dec 2026 (Lagos time).
 
 ## Iyke's to-dos
 
+0. **Set `ADMIN_PASSWORD` on the web service** (a long random value; a secret) and redeploy both services. Then open `/admin`, sign in, and turn **Street Rate on the site** off if you want the Seismograph-only site now. Turn **Street Rate data collection** off too if you want to save CoinGecko credits. See `docs/ADMIN.md`.
+
 1. **Deploy this commit:** `git pull`, then `railway up --service web --detach` and `railway up --service worker --detach`. It carries the Street Rate data fixes, the receipt verification fix and the new look.
 2. **Add `ATTESTOR_ADDRESS=5gNQTnhzBiPJYMzCHfmeiTqLUXhpxtqDfJd9hYFkd5R3` to the web service** (public, not a secret). Without it, Verify checks the hash but not who signed.
 3. **Delete the old GitHub branches** (`claude/vibrant-hopper-shi01z`, `claude/vibrant-shannon-gy0m5y`, `docs/build-prompt-and-design`). This session's proxy refused the delete.
@@ -17,6 +19,8 @@ Last updated: 11 Dec 2026 (Lagos time).
 11. **Record the demo** with `docs/DEMO.md` and **submit before 15 Dec 23:59 UTC** (16 Dec 00:59 Lagos) using `docs/SUBMISSION.md`. Make the repo public first.
 
 ## Changes from the brief
+
+- **Focus is now the Seismograph** (Iyke, 11 Dec): Street Rate stays in the code but can be switched off from `/admin`. With it off, Today, the nav, Track record and About are Seismograph-only and every Street Rate page and API answers 404. The next work is the Seismograph and burst pages.
 
 - The look is direction C (`design/direction-c/`), which replaced direction B on Iyke's request: Benji Taylor's "Family Values" and the Trackline dashboard as references. No pills, flat off-white canvas, hairline white cards, medium-weight Satoshi, and trays with in-place motion for short steps (swap review, alert set, results). The Satoshi licence does not allow the font files in a repository, so `pnpm fonts:fetch` downloads them into the gitignored `apps/web/public/fonts/` (the Railway build runs it).
 - **3D globe (Street Rate and Today) is built on three.js core, not react-globe.gl.** Measured: react-globe.gl gzips to about 594 KB, because three-globe and three-render-objects pull in `three/webgpu` and `three/tsl`. With webgpu stubbed it was still 334 KB. The brief's budget is 250 KB. The custom build is 137 KB gzipped (three 84 KB + globe 53 KB). It uses H3 resolution-3 hex land, precomputed by `pnpm --filter web gen:globe` into `src/globe/cells.json`. It is loaded only when the box is on screen, the page is idle and the device passes the capability check. Its own camera lets plain wheel and vertical swipes scroll the page.
@@ -97,6 +101,7 @@ Last updated: 11 Dec 2026 (Lagos time).
 - [x] 11. P1 items done: the Alert tab, route step 2, Blinks for bursts and share images (Phase 4). Not verified: the Blinks Inspector run, which needs a live burst (to-do 8)
 
 ## Known gaps
+- Admin sign-in is one shared password with a per-process rate limit; there are no separate admin accounts.
 - UX rebuild: Today, Street Rate list, country and exchange pages, Watchlist and Alerts are rebuilt. The Seismograph and burst pages, receipt (auto-verify), track record, about, 404 and error pages, the wallet modal, the empty, loading and error states pass, and the copy pass are not done yet.
 - Globe: frame rate measured only in headless SwiftShader (about 39 fps, CPU rendering); no MacBook Air or Pixel 6a numbers. The coin-switch crossfade is untested, because the fixtures hold Tether data only. Lighthouse mobile on Today (3 runs each, container): Perf 88–90 with the globe vs 90–91 without; LCP 3.33–3.38 s vs 3.28–3.34 s; TBT 177–231 ms vs 139–167 ms; CLS 0; first-load JS 204 KB in both.
 - `pnpm worker:smoke` has not run (to-do 4); a real wallet swap is untested (to-do 6).

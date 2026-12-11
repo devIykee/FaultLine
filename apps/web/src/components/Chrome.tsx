@@ -23,11 +23,14 @@ export const NAV = [
 const isCurrent = (path: string, href: string) =>
   href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 
-export function TopNav() {
+/** The sections a visitor sees: Street Rate drops out while an admin has it switched off. */
+const navFor = (streetRate: boolean) => NAV.filter((n) => streetRate || n.href !== '/street-rate');
+
+export function TopNav({ streetRate = true }: { streetRate?: boolean }) {
   const path = usePathname() ?? '/';
   return (
     <nav className="topnav hidden items-center min-[640px]:flex" aria-label="Sections">
-      {NAV.map((n) => (
+      {navFor(streetRate).map((n) => (
         <Link key={n.href} href={n.href} aria-current={isCurrent(path, n.href) ? 'page' : undefined}>
           {n.label}
         </Link>
@@ -36,11 +39,11 @@ export function TopNav() {
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ streetRate = true }: { streetRate?: boolean }) {
   const path = usePathname() ?? '/';
   return (
     <nav className="bottomnav min-[640px]:hidden" aria-label="Sections">
-      {NAV.map((n) => (
+      {navFor(streetRate).map((n) => (
         <Link key={n.href} href={n.href} aria-current={isCurrent(path, n.href) ? 'page' : undefined}>
           <Icon name={n.icon} size={20} />
           {n.label}
@@ -111,7 +114,7 @@ function useTheme() {
 }
 
 /** Header menu: theme, How it works, and the wallet on phones. */
-export function HeaderMenu({ wallet }: { wallet: ReactNode }) {
+export function HeaderMenu({ wallet, streetRate = true }: { wallet: ReactNode; streetRate?: boolean }) {
   const [open, setOpen] = useState(false);
   const { theme, set } = useTheme();
   const globe = useGlobePref();
@@ -165,25 +168,27 @@ export function HeaderMenu({ wallet }: { wallet: ReactNode }) {
               ))}
             </div>
           </fieldset>
-          <fieldset className="mt-3">
-            <legend className="t-caption mb-2 text-ink-3">Globe</legend>
-            <div className="seg w-full">
-              {(['auto', 'on', 'off'] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className="flex-1"
-                  aria-pressed={globe.pref === g}
-                  onClick={() => globe.setPref(g)}
-                >
-                  {g === 'auto' ? 'Auto' : g === 'on' ? 'On' : 'Off'}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 t-caption text-ink-3">
-              Auto shows the 3D globe on devices that run it smoothly.
-            </p>
-          </fieldset>
+          {streetRate && (
+            <fieldset className="mt-3">
+              <legend className="t-caption mb-2 text-ink-3">Globe</legend>
+              <div className="seg w-full">
+                {(['auto', 'on', 'off'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className="flex-1"
+                    aria-pressed={globe.pref === g}
+                    onClick={() => globe.setPref(g)}
+                  >
+                    {g === 'auto' ? 'Auto' : g === 'on' ? 'On' : 'Off'}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 t-caption text-ink-3">
+                Auto shows the 3D globe on devices that run it smoothly.
+              </p>
+            </fieldset>
+          )}
           <div className="hr mt-3 flex flex-col pt-2">
             <Link
               href="/about"

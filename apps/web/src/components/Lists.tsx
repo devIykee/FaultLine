@@ -8,19 +8,32 @@ import { Time } from './Time';
 import { EmptyState, Icon } from './ui';
 
 /** /watchlist: everything starred in this browser. */
-export function WatchlistList() {
-  const { list, toggle } = useWatchlist();
+/** Where an empty list sends people: Street Rate, or the Seismograph while Street Rate is switched off. */
+function Browse({ streetRate }: { streetRate: boolean }) {
+  return streetRate ? (
+    <Link className="btn btn-outline btn-sm" href="/street-rate">
+      Browse Street Rate
+    </Link>
+  ) : (
+    <Link className="btn btn-outline btn-sm" href="/seismograph">
+      Open the Seismograph
+    </Link>
+  );
+}
+
+const visible = (href: string | undefined, streetRate: boolean) =>
+  streetRate || !href?.startsWith('/street-rate');
+
+export function WatchlistList({ streetRate = true }: { streetRate?: boolean }) {
+  const { list: all, toggle } = useWatchlist();
+  const list = all.filter((i) => visible(i.href, streetRate));
   const toast = useToast();
   if (!list.length)
     return (
       <EmptyState
         title="Nothing watched yet"
-        line="Star a country, an exchange or a burst and it shows up here, in this browser only."
-        action={
-          <Link className="btn btn-outline btn-sm" href="/street-rate">
-            Browse Street Rate
-          </Link>
-        }
+        line={`Star ${streetRate ? 'a country, an exchange or a burst' : 'a burst'} and it shows up here, in this browser only.`}
+        action={<Browse streetRate={streetRate} />}
       />
     );
   return (
@@ -56,8 +69,9 @@ export function WatchlistList() {
 }
 
 /** /alerts: every alert set in this browser. */
-export function AlertsList() {
-  const [list, setList] = useState<AlertRule[]>([]);
+export function AlertsList({ streetRate = true }: { streetRate?: boolean }) {
+  const [all, setList] = useState<AlertRule[]>([]);
+  const list = all.filter((a) => visible(a.href, streetRate));
   const toast = useToast();
   useEffect(() => {
     const load = () => setList(readAlerts());
@@ -73,12 +87,8 @@ export function AlertsList() {
     return (
       <EmptyState
         title="No alerts set"
-        line="Open an exchange or a burst and choose Alert. Alerts fire in this browser while Faultline is open."
-        action={
-          <Link className="btn btn-outline btn-sm" href="/street-rate">
-            Browse Street Rate
-          </Link>
-        }
+        line={`Open ${streetRate ? 'an exchange or a burst' : 'a burst'} and choose Alert. Alerts fire in this browser while Faultline is open.`}
+        action={<Browse streetRate={streetRate} />}
       />
     );
   return (

@@ -9,6 +9,7 @@ import { ConfidenceBadge, EmptyState, Icon, PremiumValue, plural, Term } from '@
 import { MapLegend, WorldMap } from '@/components/WorldMap';
 import { coinSymbol, flag } from '@/lib/currencies';
 import { getDb } from '@/server/db';
+import { streetRateVisible } from '@/server/features';
 import { type CurrencyRow, recentBursts, streetRate, themesNow, trackRecord, vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +24,12 @@ export default async function Today() {
   const db = await getDb();
   const now = Date.now();
   const coin = 'tether';
-  const [sr, bursts, themes, tr, v] = await Promise.all([
-    streetRate(db, coin),
+  // An admin can switch Street Rate off (/admin): then Today is the Seismograph alone.
+  const showStreet = await streetRateVisible();
+  const [sr, bursts, day, themes, tr, v] = await Promise.all([
+    showStreet ? streetRate(db, coin) : Promise.resolve({ rows: [] as CurrencyRow[], takenAt: null }),
     recentBursts(db, { sinceMs: now - 60 * 60_000, limit: 50 }),
+    showStreet ? Promise.resolve([]) : recentBursts(db, { sinceMs: now - 24 * 3600_000, limit: 5 }),
     themesNow(db, now),
     trackRecord(db, now),
     vitals(db, now),
@@ -57,21 +61,27 @@ export default async function Today() {
   // Never lead with a zero.
   const rifts = plural(open.length, 'rift');
   const bh = plural(bursts.length, 'launch burst');
-  const headline =
-    open.length && bursts.length
+  const headline = !showStreet
+    ? bursts.length
+      ? `${bh} in the last hour.`
+      : `Launches are flowing at ${formatInt(v.perMinute)} a minute. No bursts in the last hour.`
+    : open.length && bursts.length
       ? `${rifts} open and ${bh} in the last hour.`
       : open.length
         ? `${rifts} open. No launch bursts in the last hour.`
         : bursts.length
           ? `${bh} in the last hour. No rifts open.`
           : `Launches are flowing at ${formatInt(v.perMinute)} a minute. No rifts or bursts right now.`;
-  const scored = tr.seismo.trended.n + tr.street.aboveAfterHour.n;
+  const scored = tr.seismo.trended.n + (showStreet ? tr.street.aboveAfterHour.n : 0);
 
   return (
     <Shell>
       <h1 className="page-title max-w-[820px]">{headline}</h1>
       <p className="mt-2 t-body text-ink-2">
-        Street Rate for {sym} and the Solana launch Seismograph. Updated <Time ms={now} mode="clock" />.
+        {showStreet
+          ? `Street Rate for ${sym} and the Solana launch Seismograph.`
+          : 'The Solana launch Seismograph: bursts of look-alike tokens, found as they form.'}{' '}
+        Updated <Time ms={now} mode="clock" />.
       </p>
 
       <div className="mt-6 grid grid-cols-1 items-start gap-4 min-[1024px]:grid-cols-12">
@@ -149,59 +159,107 @@ export default async function Today() {
             </section>
           )}
 
-          <section className="card card-pad" aria-labelledby="rifts">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 id="rifts" className="h2">
-                Open rifts
-              </h2>
-              <Link className="link t-label" href="/street-rate">
-                See all {plural(sr.rows.length, 'currency', 'currencies')}
-              </Link>
-            </div>
-            {open.length ? (
-              <ul className="mt-2">
-                {open.slice(0, 5).map((r) => (
-                  <li key={r.fiat} className="border-b border-rule last:border-0">
-                    <Link
-                      href={`/street-rate/${r.fiat.toLowerCase()}`}
-                      className="grid min-h-[52px] grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1 py-2 hover:bg-[var(--surface-2)] max-sm:grid-cols-[1fr_auto]"
-                    >
-                      <span className="min-w-0 t-small font-medium">
-                        <span aria-hidden="true">{flag(r.fiat)}</span> {r.country}{' '}
-                        <span className="t-caption font-normal text-ink-3">
-                          {sym}, open for {formatDuration(now - r.rift!.openedAt)}
-                        </span>
-                      </span>
-                      <span className="max-sm:hidden">
-                        <ConfidenceBadge c={r.confidence} />
-                      </span>
-                      <span className="text-right">
-                        <PremiumValue p={r.rawPremium} className="block t-small" />
-                        <Kept
-                          costs={r.costs}
-                          depthUsd={r.depthUsd}
-                          estimated={r.estimated}
-                          className="t-caption"
-                        />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="mt-3">
-                <EmptyState
-                  title="No rifts open"
-                  line="A rift opens when a gap leaves at least $10 per $1,000 after every cost for 15 minutes."
-                  action={
-                    <Link className="btn btn-outline btn-sm" href="/street-rate">
-                      See every currency
-                    </Link>
-                  }
-                />
+          {!showStreet && (
+            <section className="card card-pad" aria-labelledby="recent">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 id="recent" className="h2">
+                  Bursts in the last 24 hours
+                </h2>
+                <Link className="link t-label" href="/seismograph">
+                  Open the Seismograph
+                </Link>
               </div>
-            )}
-          </section>
+              {day.length ? (
+                <ul className="mt-2">
+                  {day.map((b) => (
+                    <li key={b.id} className="border-b border-rule last:border-0">
+                      <Link
+                        href={`/seismograph/${b.id}`}
+                        className="grid min-h-[52px] grid-cols-[1fr_auto] items-center gap-x-4 py-2 hover:bg-[var(--surface-2)]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate t-small font-medium">{b.label}</span>
+                          <span className="block t-caption text-ink-3">
+                            {plural(b.tokenCount, 'token')} from {plural(b.distinctCreators, 'creator')},
+                            detected <Time ms={b.detectedAt} mode="ago" />
+                          </span>
+                        </span>
+                        <span className="num t-small font-medium">M{b.magnitude.toFixed(1)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3">
+                  <EmptyState
+                    title="No bursts in the last 24 hours"
+                    line="A burst is published when a theme's launch rate jumps well above normal, from enough different creators."
+                    action={
+                      <Link className="btn btn-outline btn-sm" href="/seismograph">
+                        Watch the Seismograph
+                      </Link>
+                    }
+                  />
+                </div>
+              )}
+            </section>
+          )}
+
+          {showStreet && (
+            <section className="card card-pad" aria-labelledby="rifts">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 id="rifts" className="h2">
+                  Open rifts
+                </h2>
+                <Link className="link t-label" href="/street-rate">
+                  See all {plural(sr.rows.length, 'currency', 'currencies')}
+                </Link>
+              </div>
+              {open.length ? (
+                <ul className="mt-2">
+                  {open.slice(0, 5).map((r) => (
+                    <li key={r.fiat} className="border-b border-rule last:border-0">
+                      <Link
+                        href={`/street-rate/${r.fiat.toLowerCase()}`}
+                        className="grid min-h-[52px] grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1 py-2 hover:bg-[var(--surface-2)] max-sm:grid-cols-[1fr_auto]"
+                      >
+                        <span className="min-w-0 t-small font-medium">
+                          <span aria-hidden="true">{flag(r.fiat)}</span> {r.country}{' '}
+                          <span className="t-caption font-normal text-ink-3">
+                            {sym}, open for {formatDuration(now - r.rift!.openedAt)}
+                          </span>
+                        </span>
+                        <span className="max-sm:hidden">
+                          <ConfidenceBadge c={r.confidence} />
+                        </span>
+                        <span className="text-right">
+                          <PremiumValue p={r.rawPremium} className="block t-small" />
+                          <Kept
+                            costs={r.costs}
+                            depthUsd={r.depthUsd}
+                            estimated={r.estimated}
+                            className="t-caption"
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3">
+                  <EmptyState
+                    title="No rifts open"
+                    line="A rift opens when a gap leaves at least $10 per $1,000 after every cost for 15 minutes."
+                    action={
+                      <Link className="btn btn-outline btn-sm" href="/street-rate">
+                        See every currency
+                      </Link>
+                    }
+                  />
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="card card-pad" aria-labelledby="tr">
             <h2 id="tr" className="h2">
@@ -285,17 +343,19 @@ export default async function Today() {
             </Link>
           </section>
 
-          <TodayGlobe
-            rows={sr.rows}
-            coin={coin}
-            now={now}
-            fallback={
-              <>
-                <WorldMap rows={sr.rows} coin={coin} title={`Premium for ${sym} by country`} />
-                <MapLegend />
-              </>
-            }
-          />
+          {showStreet && (
+            <TodayGlobe
+              rows={sr.rows}
+              coin={coin}
+              now={now}
+              fallback={
+                <>
+                  <WorldMap rows={sr.rows} coin={coin} title={`Premium for ${sym} by country`} />
+                  <MapLegend />
+                </>
+              }
+            />
+          )}
         </div>
       </div>
     </Shell>

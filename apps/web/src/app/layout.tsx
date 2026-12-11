@@ -7,14 +7,17 @@ import { THEME_SCRIPT, ToastProvider } from '@/components/Chrome';
 import { LiveProvider } from '@/components/Live';
 import { WalletProvider } from '@/components/Wallet';
 import { env } from '@/server/env';
+import { streetRateVisible } from '@/server/features';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: { default: 'Faultline', template: '%s – Faultline' },
-  description:
-    'Price gaps and launch bursts, recorded on Solana. Each call is written to Solana before its outcome.',
-  metadataBase: new URL(process.env.PUBLIC_URL || 'http://localhost:3000'),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const street = await streetRateVisible();
+  return {
+    title: { default: 'Faultline', template: '%s – Faultline' },
+    description: `${street ? 'Price gaps and launch bursts' : 'Solana launch bursts, found as they form'}. Each call is written to Solana before its outcome.`,
+    metadataBase: new URL(process.env.PUBLIC_URL || 'http://localhost:3000'),
+  };
+}
 export const dynamic = 'force-dynamic';
 export const viewport: Viewport = {
   themeColor: [

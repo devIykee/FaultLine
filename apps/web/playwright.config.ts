@@ -24,6 +24,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { FIXTURE_MODE: '1', DATABASE_URL: '' },
+    env: { FIXTURE_MODE: '1', DATABASE_URL: '', ADMIN_PASSWORD: 'e2e-admin-password' },
   },
 });

@@ -5,6 +5,7 @@ import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
 import { VerifyReceipt } from '@/components/VerifyReceipt';
 import { getDb } from '@/server/db';
+import { streetRateVisible } from '@/server/features';
 import { receiptPage, vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const db = await getDb();
-  const [r, v] = await Promise.all([receiptPage(db, id), vitals(db)]);
+  const [r, v, showStreet] = await Promise.all([receiptPage(db, id), vitals(db), streetRateVisible()]);
   if (!r) notFound();
   const p = r.payload ?? {};
   const back =
@@ -36,7 +37,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <Link className="link" href={`/seismograph/${r.refId}`}>
         See the burst
       </Link>
-    ) : typeof p.fiat === 'string' ? (
+    ) : showStreet && typeof p.fiat === 'string' ? (
       <Link
         className="link"
         href={`/street-rate/${p.fiat.toLowerCase()}${p.coin && p.coin !== 'tether' ? `?coin=${String(p.coin)}` : ''}`}

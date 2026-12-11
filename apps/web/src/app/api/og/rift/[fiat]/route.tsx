@@ -2,6 +2,7 @@ import { formatPct, formatUsd } from '@faultline/core/format';
 import { NextResponse } from 'next/server';
 import { coinSymbol, currency } from '@/lib/currencies';
 import { getDb } from '@/server/db';
+import { streetRateGone } from '@/server/features';
 import { riftPage } from '@/server/queries';
 import { coinQuery } from '@/server/schemas';
 import { shareImage } from '@/server/share';
@@ -11,6 +12,8 @@ export const dynamic = 'force-dynamic';
 
 /** Share image for a rift page: the gap, with costs beside it (B14). */
 export async function GET(req: Request, { params }: { params: Promise<{ fiat: string }> }) {
+  const gone = await streetRateGone();
+  if (gone) return gone;
   const { fiat } = await params;
   const url = new URL(req.url);
   const q = coinQuery.safeParse(Object.fromEntries(url.searchParams));
