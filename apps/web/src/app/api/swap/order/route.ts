@@ -1,16 +1,31 @@
 import { DECIMALS, impactPct, MINTS, ROUTE_MINT, routeLabel } from '@faultline/solana';
+import { createSolanaRpc, address as toAddress } from '@solana/kit';
 import { sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { jupiter } from '@/server/clients';
 import { getDb } from '@/server/db';
+import { env } from '@/server/env';
 import { jsonError, rateLimited } from '@/server/http';
+import { launch, tokenSafety } from '@/server/queries';
 import { rows } from '@/server/sql';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+const decimalsCache = new Map<string, number>();
+
+/** Reads a mint's decimals from the chain once. Pump.fun mints use 6, the fallback when no RPC is set. */
+async function decimalsOf(mint: string): Promise<number> {
+  const known = DECIMALS[mint] ?? decimalsCache.get(mint);
+  if (known != null) return known;
+  if (!env.mainnetRpc) return 6;
+  const r = await createSolanaRpc(env.mainnetRpc).getTokenSupply(toAddress(mint)).send();
+  decimalsCache.set(mint, r.value.decimals);
+  return r.value.decimals;
+}
+
 const body = z.object({
   outputMint: base58,
   amountSol: z.number().positive().max(5),
@@ -38,11 +53,18 @@ export async function POST(req: Request) {
       );
       if (!hit)
         return NextResponse.json({ error: 'This token is not one Faultline can route to.' }, { status: 400 });
+      // The same safety rules the market page applies, enforced here too.
+      const safety = tokenSafety(await launch(db, outputMint));
+      if (safety.blocked)
+        return NextResponse.json({ error: "Faultline won't route a swap to this token." }, { status: 400 });
     }
+    const lamports = Math.round(amountSol * 1e9);
+    if (lamports < 1_000)
+      return NextResponse.json({ error: 'Enter at least 0.000001 SOL.' }, { status: 400 });
     const o = await jupiter().order({
       inputMint: MINTS.SOL,
       outputMint,
-      amount: String(Math.round(amountSol * 1e9)),
+      amount: String(lamports),
       taker,
     });
     if ('error' in o) {
@@ -60,7 +82,7 @@ export async function POST(req: Request) {
       inAmount: o.inAmount,
       outAmount: o.outAmount,
       minOut: o.otherAmountThreshold ?? o.outAmount,
-      outDecimals: DECIMALS[outputMint] ?? 6,
+      outDecimals: await decimalsOf(outputMint).catch(() => 6),
       priceImpactPct: impactPct(o),
       route: routeLabel(o),
       hops: o.routePlan?.length ?? 1,

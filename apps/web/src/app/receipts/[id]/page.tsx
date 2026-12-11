@@ -27,7 +27,7 @@ function pretty(v: unknown, d = 0): string {
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const db = await getDb();
   const [r, v] = await Promise.all([receiptPage(db, id), vitals(db)]);
   if (!r) notFound();

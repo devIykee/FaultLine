@@ -106,9 +106,11 @@ export function WorldMap({
           />
         );
         return r ? (
+          // Mouse shortcut only: the svg is one image to assistive tech, and the table holds every link.
           <Link
             key={id}
             href={href(r.fiat)}
+            tabIndex={-1}
             aria-label={`${currency(r.fiat).country}, ${formatPct(r.rawPremium, { sign: true, digits: 1 })}`}
           >
             {el}

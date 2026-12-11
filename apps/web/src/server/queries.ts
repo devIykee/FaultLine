@@ -4,6 +4,7 @@ import {
   type CostBreakdown,
   changeSince,
   computePremium,
+  exchangeFees,
   formatDuration,
   formatInt,
   formatPct,
@@ -231,7 +232,7 @@ export async function recentBursts(
 }
 
 export async function burstById(db: Db, id: string): Promise<BurstSummary | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
   const [x] = await rows<Row>(db, sql`${burstSelect} where b.id = ${id}`);
   if (!x) return null;
   const rc = await receiptsFor(db, [id]);
@@ -427,19 +428,9 @@ export interface PoolMarket {
   volumeSinceLaunch: number | null;
 }
 
-export async function poolMarket(
-  db: Db,
-  burstId: string,
-  pool: string,
-  now = Date.now(),
-): Promise<PoolMarket | null> {
-  const burst = await burstById(db, burstId);
-  if (!burst) return null;
-  const m = await burstMarkets(db, burstId);
-  const market = m.rows.find((r) => r.poolAddress === pool);
-  if (!market) return null;
-  const token = await launch(db, market.tokenAddress);
-  const safety = safetyChecks({
+/** The safety rules for a token, used by the market page and enforced again by /api/swap/order. */
+export function tokenSafety(token: LaunchInfo | null) {
+  return safetyChecks({
     isHoneypot:
       token?.isHoneypot === 'yes' || token?.isHoneypot === 'true'
         ? true
@@ -452,6 +443,21 @@ export async function poolMarket(
     top10Pct: token?.top10Pct ?? null,
     gtScore: token?.gtScore ?? null,
   });
+}
+
+export async function poolMarket(
+  db: Db,
+  burstId: string,
+  pool: string,
+  now = Date.now(),
+): Promise<PoolMarket | null> {
+  const burst = await burstById(db, burstId);
+  if (!burst) return null;
+  const m = await burstMarkets(db, burstId);
+  const market = m.rows.find((r) => r.poolAddress === pool);
+  if (!market) return null;
+  const token = await launch(db, market.tokenAddress);
+  const safety = tokenSafety(token);
   const series = await candles(db, pool, token?.createdAt ?? burst.startedAt);
   const checks = burstChecks({
     detectedAt: burst.detectedAt,
@@ -621,7 +627,13 @@ async function latestVenues(
     isAnomaly: Boolean(x.is_anomaly),
     lastTradedAt: x.last_traded_at ? ms(x.last_traded_at) : null,
   }));
-  const p = computePremium(tickers, globalUsd, takenAt, { solPriceUsd: fnum(sol?.global_usd) ?? 150 });
+  // Same inputs as the worker (streetrate.ts), so every page shows the same net as the stored snapshot.
+  const [fee] = await rows<Row>(db, sql`select value from kv where key = 'jupiter_fee_bps'`);
+  const p = computePremium(tickers, globalUsd, takenAt, {
+    solPriceUsd: fnum(sol?.global_usd) ?? 150,
+    jupiterFeeBps: fnum(fee?.value),
+    tradingFees: exchangeFees,
+  });
   const venues: VenueRow[] = (p?.perVenue ?? []).map((v) => ({
     exchangeId: v.ticker.exchangeId,
     name: names.get(v.ticker.exchangeId)?.name ?? v.ticker.exchangeId,
@@ -821,7 +833,7 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
     const cur = currency(r.fiat);
     const x = formatPct(Math.abs(r.rawPremium), { sign: false, digits: 1 });
     const lasting = r.rift!.persistent;
-    const days = Math.max(1, Math.round((now - r.rift!.openedAt) / (24 * HOUR)));
+    const days = Math.max(1, Math.floor((now - r.rift!.openedAt) / (24 * HOUR)));
     items.push({
       kind: lasting ? 'lasting' : 'rift',
       id: r.rift!.id,
@@ -832,7 +844,11 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
       unit: sym,
       why: lasting
         ? `${sym} has cost about ${x} more in ${cur.plural} for ${days} day${days === 1 ? '' : 's'}. A gap that lasts usually means money can't move freely, so read it as currency stress, not a trade.`
-        : `${sym} costs ${x} ${r.rawPremium >= 0 ? 'more' : 'less'} in ${cur.plural} than the global price. After costs, $1,000 nets about ${formatUsd(r.netOn1000 ?? 0, { digits: 2 })} at the best exchange.`,
+        : `${sym} costs ${x} ${r.rawPremium >= 0 ? 'more' : 'less'} in ${cur.plural} than the global price.${
+            r.rawPremium > 0 && r.netOn1000 != null
+              ? ` After costs, $1,000 nets about ${formatUsd(r.netOn1000, { digits: 2 })} at the best exchange.`
+              : ''
+          }`,
       href: `/street-rate/${r.fiat.toLowerCase()}${coin === 'tether' ? '' : `?coin=${coin}`}`,
       receipt: rc.get(r.rift!.id) ?? null,
     });

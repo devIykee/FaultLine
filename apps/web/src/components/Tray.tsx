@@ -20,10 +20,24 @@ export function Tray({
   children: ReactNode;
 }) {
   const head = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLElement>(null);
   // Move focus to the tray's title so keyboard and screen reader users land on the new step.
-  useLayoutEffect(() => head.current?.focus({ preventScroll: true }), []);
+  // When the tray closes, focus goes to the first control of what replaces it, not to the page body.
+  useLayoutEffect(() => {
+    head.current?.focus({ preventScroll: true });
+    const host = box.current?.parentElement;
+    return () => {
+      requestAnimationFrame(() => {
+        const a = document.activeElement;
+        if (host?.isConnected && (!a || a === document.body))
+          host
+            .querySelector<HTMLElement>('button, input, a[href], [tabindex="-1"]')
+            ?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
   return (
-    <section className={`tray tray-${tone}`} aria-labelledby={undefined}>
+    <section ref={box} className={`tray tray-${tone}`}>
       <div className="flex items-start justify-between gap-3">
         <h3 ref={head} tabIndex={-1} className="text-[15px] font-[560] tracking-[-0.01em] outline-none">
           {title}

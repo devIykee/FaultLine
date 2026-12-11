@@ -10,6 +10,10 @@ export interface AlertRule {
   /** Baseline captured when the alert was created. */
   base: number | null;
   createdAt: number;
+  /** The value seen at the last check, so threshold alerts fire on a crossing, not on a value already past it. */
+  last?: number | null;
+  /** The open rift being watched by a "rift closes" alert. */
+  riftId?: string | null;
 }
 
 const KEY = 'faultline.alerts.v1';

@@ -297,7 +297,17 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
         <ActPanel
           firstLabel="Trade"
           first={
-            safety.blocked ? (
+            !isOrig ? (
+              <div className="text-[13.5px]">
+                <p>
+                  Faultline routes swaps only to the burst's original. In the Pump.fun study, originals
+                  graduated 9.20% of the time against 0.86% for copycats.
+                </p>
+                <Link className="link mt-3 inline-block" href={`/seismograph/${burst.id}#connect`}>
+                  See where the original trades
+                </Link>
+              </div>
+            ) : safety.blocked ? (
               <p className="text-[13.5px]">
                 Faultline won't route a swap to this token: {warnings.join('; ')}.
               </p>

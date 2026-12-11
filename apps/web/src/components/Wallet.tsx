@@ -34,11 +34,18 @@ function Inner({ client }: { client: WalletClient }) {
   const disconnect = useDisconnect(client);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // Focus moves into the menu when it opens; Escape closes it and returns focus to the button.
+    menu.current?.querySelector<HTMLElement>('button, a[href]')?.focus();
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node))
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return;
         setOpen(false);
+        trigger.current?.focus();
+      } else if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', close);
@@ -51,6 +58,7 @@ function Inner({ client }: { client: WalletClient }) {
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={trigger}
         type="button"
         className={connected ? 'btn btn-ghost' : 'btn btn-dark'}
         aria-expanded={open}
@@ -59,7 +67,12 @@ function Inner({ client }: { client: WalletClient }) {
         {connected ? short(connected.account.address) : 'Connect wallet'}
       </button>
       {open && (
-        <div className="card absolute right-0 z-30 mt-2 w-72 p-4 !bg-white" role="dialog" aria-label="Wallet">
+        <div
+          ref={menu}
+          className="card absolute right-0 z-30 mt-2 w-72 p-4 !bg-white"
+          role="dialog"
+          aria-label="Wallet"
+        >
           {connected ? (
             <>
               <p className="text-[13px] text-ink-2">Connected as</p>

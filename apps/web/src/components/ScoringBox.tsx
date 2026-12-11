@@ -18,7 +18,23 @@ export function ScoringBox({
         How this call will be scored
       </h2>
       <p className="sub max-w-[640px]">{intro}</p>
-      <div className="scroll-x mt-3">
+      {/* Phones: one block per check, so no column hides off screen. */}
+      <ul className="mt-3 flex flex-col sm:hidden">
+        {rows.map((r, i) => (
+          <li key={i} className="border-t border-rule py-3 first:border-t-0">
+            <p className="font-medium">{r[0]}</p>
+            <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+              {r.slice(1).map((c, j) => (
+                <div key={j} className="contents">
+                  <dt className="text-ink-3">{head[j + 1]}</dt>
+                  <dd className={j === r.length - 2 ? 'font-medium' : 'text-ink-2'}>{c}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="scroll-x mt-3 hidden sm:block">
         <table className="tbl min-w-[520px]">
           <thead>
             <tr>

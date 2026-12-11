@@ -317,6 +317,14 @@ export class StreetRate {
       outputMint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
       amount: String(1e9),
     });
-    if ('requestId' in q && q.feeBps != null) this.jupiterFeeBps = q.feeBps;
+    if ('requestId' in q && q.feeBps != null) {
+      this.jupiterFeeBps = q.feeBps;
+      // The web app reads this so its cost breakdowns match the stored net on $1,000.
+      const now = new Date();
+      await this.ctx.db
+        .insert(t.kv)
+        .values({ key: 'jupiter_fee_bps', value: q.feeBps, updatedAt: now })
+        .onConflictDoUpdate({ target: t.kv.key, set: { value: q.feeBps, updatedAt: now } });
+    }
   }
 }

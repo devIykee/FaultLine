@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
+import { NextResponse } from 'next/server';
 import { getDb } from '@/server/db';
+import { clientIp, jsonError } from '@/server/http';
 import { feedAfter, lastFeedId } from '@/server/queries';
 import { ms, num, rows } from '@/server/sql';
 
@@ -7,10 +9,35 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Server-Sent Events (B11): feed events after Last-Event-ID, a bin every 10 s, a comment heartbeat every 15 s. */
+const open = new Map<string, number>();
+let total = 0;
+const PER_IP = 6;
+const MAX_OPEN = 500;
+
 export async function GET(req: Request) {
-  const db = await getDb();
-  const header = req.headers.get('last-event-id');
-  let cursor = header && /^\d+$/.test(header) ? Number(header) : await lastFeedId(db);
+  const ip = clientIp(req);
+  if ((open.get(ip) ?? 0) >= PER_IP || total >= MAX_OPEN)
+    return NextResponse.json({ error: 'Too many open live connections.' }, { status: 429 });
+  let db: Awaited<ReturnType<typeof getDb>>;
+  let cursor: number;
+  try {
+    db = await getDb();
+    const header = req.headers.get('last-event-id');
+    cursor = header && /^\d+$/.test(header) ? Number(header) : await lastFeedId(db);
+  } catch (e) {
+    return jsonError(e);
+  }
+  open.set(ip, (open.get(ip) ?? 0) + 1);
+  total++;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    total--;
+    const n = (open.get(ip) ?? 1) - 1;
+    if (n <= 0) open.delete(ip);
+    else open.set(ip, n);
+  };
   const enc = new TextEncoder();
   let closed = false;
   const timers: ReturnType<typeof setInterval>[] = [];
@@ -52,11 +79,13 @@ export async function GET(req: Request) {
     cancel() {
       closed = true;
       for (const t of timers) clearInterval(t);
+      release();
     },
   });
   req.signal.addEventListener('abort', () => {
     closed = true;
     for (const t of timers) clearInterval(t);
+    release();
   });
   return new Response(stream, {
     headers: {

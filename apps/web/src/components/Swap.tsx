@@ -6,7 +6,7 @@ import {
   type Transaction,
 } from '@solana/kit';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AutoHeight, CheckDraw, MorphText, Spinner, Tray } from './Tray';
 import { NoWallet, useWalletClient } from './Wallet';
 
@@ -120,6 +120,7 @@ function Form({
   taker: string | null;
   signer: Signer | null;
 }) {
+  const pay = useId();
   const sol = Number(amount);
   const valid = Number.isFinite(sol) && sol > 0 && sol <= 5;
   const box = dark ? 'bg-ink text-white border-ink' : 'bg-white border-rule';
@@ -270,14 +271,20 @@ function Form({
           )}
           {taker && signer && q.transaction ? (
             <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
-              <button type="button" className="btn btn-ghost h-11" onClick={back} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn-ghost h-11"
+                onClick={() => !busy && back()}
+                aria-disabled={busy}
+              >
                 Cancel
               </button>
               <button
                 type="button"
                 className="btn btn-dark h-11"
-                disabled={step.s !== 'review'}
-                onClick={() => confirm(q)}
+                // aria-disabled keeps focus on the button while the wallet works.
+                aria-disabled={step.s !== 'review'}
+                onClick={() => step.s === 'review' && confirm(q)}
               >
                 {busy && <Spinner />}
                 <MorphText text={label} />
@@ -291,24 +298,24 @@ function Form({
         </Tray>
       ) : (
         <div>
-          <label className="block text-[12.5px] text-ink-3" htmlFor="pay">
+          <label className="block text-[12.5px] text-ink-3" htmlFor={pay}>
             You pay
           </label>
           <div
             className={`mt-1.5 flex h-12 items-center rounded-xl border px-4 focus-within:border-ink ${box}`}
           >
             <input
-              id="pay"
+              id={pay}
               inputMode="decimal"
               className="w-full bg-transparent text-[18px] font-[500] outline-none"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-              aria-describedby="pay-help"
+              aria-describedby={`${pay}-help`}
               aria-invalid={!valid}
             />
             <span className="ml-2 font-[560] text-ink-3">SOL</span>
           </div>
-          <p id="pay-help" className={`mt-1.5 text-[12px] ${sol > 5 ? 'text-coral-ink' : 'text-ink-3'}`}>
+          <p id={`${pay}-help`} className={`mt-1.5 text-[12px] ${sol > 5 ? 'text-coral-ink' : 'text-ink-3'}`}>
             {sol > 5 ? 'Faultline caps a swap at 5 SOL. Start smaller.' : 'Up to 5 SOL.'}
           </p>
           {note && <p className="mt-3 text-[13px] text-ink-2">{note}</p>}
@@ -320,8 +327,8 @@ function Form({
           <button
             type="button"
             className="btn btn-dark mt-4 h-11 w-full"
-            disabled={!valid || busy}
-            onClick={review}
+            aria-disabled={!valid || busy}
+            onClick={() => valid && !busy && review()}
           >
             {busy && <Spinner />}
             <MorphText text={label} />

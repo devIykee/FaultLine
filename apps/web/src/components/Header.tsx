@@ -32,11 +32,11 @@ export function Header({
           </span>
         </Link>
         <dl
-          className="order-3 flex w-full gap-6 overflow-x-auto min-[720px]:gap-11 min-[1100px]:order-none min-[1100px]:w-auto"
+          className="order-3 grid w-full grid-cols-2 gap-x-6 gap-y-3 min-[720px]:flex min-[720px]:gap-11 min-[1100px]:order-none min-[1100px]:w-auto"
           aria-label="Right now"
         >
           {vitals.map((v) => (
-            <div key={v.label} className="shrink-0">
+            <div key={v.label} className="min-w-0 shrink-0">
               <dt className="mb-1.5 text-[12px] text-ink-3">{v.label}</dt>
               <dd className="flex items-baseline">
                 <b className="num text-[26px] min-[720px]:text-[34px]">{v.value}</b>

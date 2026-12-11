@@ -49,11 +49,21 @@ export function ActPanel({
             onClick={() => setTab(id)}
             onKeyDown={(e) => {
               const i = tabs.findIndex(([t]) => t === tab);
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]![0];
-                setTab(next);
-                document.getElementById(`tab-${next}`)?.focus();
-              }
+              const j =
+                e.key === 'ArrowRight'
+                  ? (i + 1) % tabs.length
+                  : e.key === 'ArrowLeft'
+                    ? (i + tabs.length - 1) % tabs.length
+                    : e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? tabs.length - 1
+                        : -1;
+              if (j < 0) return;
+              e.preventDefault();
+              const next = tabs[j]![0];
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
             }}
           >
             {label}
@@ -61,11 +71,18 @@ export function ActPanel({
         ))}
       </div>
       <AutoHeight className="mt-5">
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-          {tab === 'first' && first}
-          {tab === 'watch' && <WatchPanel item={watch} />}
-          {tab === 'alert' && <AlertPanel {...alerts} />}
-        </div>
+        {/* Every panel stays mounted, so a swap in flight keeps its state when another tab opens. */}
+        {(
+          [
+            ['first', first],
+            ['watch', <WatchPanel key="w" item={watch} />],
+            ['alert', <AlertPanel key="a" {...alerts} />],
+          ] as const
+        ).map(([id, body]) => (
+          <div key={id} role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={tab !== id}>
+            {body}
+          </div>
+        ))}
       </AutoHeight>
       {footer && <div className="hr mt-6 pt-4">{footer}</div>}
     </aside>

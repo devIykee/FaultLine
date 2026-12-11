@@ -18,7 +18,7 @@ const body = z.object({
 
 /** B10 step 5: Jupiter /execute, called once (see API-NOTES question 5); it waits for Success or Failed itself. */
 export async function POST(req: Request) {
-  if (rateLimited(req, 'swap', 10))
+  if (rateLimited(req, 'swap-execute', 10))
     return NextResponse.json({ error: 'Too many swap requests. Try again in a minute.' }, { status: 429 });
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success)

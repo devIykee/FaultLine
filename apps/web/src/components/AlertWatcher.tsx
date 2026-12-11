@@ -8,25 +8,39 @@ type J = {
   token?: { graduatedAt?: number | string | null };
   burst?: { gtTrendingAt?: number | string | null };
   venue?: { rawPremium?: number | null; costs?: { net?: number | null } };
-  rift?: { closedAt?: number | string | null };
+  rift?: { id?: string | null; closedAt?: number | string | null } | null;
 };
 
-function crossed(a: AlertRule, j: J): boolean {
+type Check = { fire: boolean; patch?: Partial<AlertRule> };
+
+/** Fires when the value moves from under the line to at or over it since the last check. */
+function crossing(prev: number | null | undefined, now: number | null | undefined, line: number): Check {
+  if (now == null) return { fire: false };
+  return { fire: prev != null && prev < line && now >= line, patch: { last: now } };
+}
+
+export function check(a: AlertRule, j: J): Check {
   switch (a.kind) {
     case 'price_move': {
       const p = j.market?.priceUsd;
-      return a.base != null && p != null && Math.abs(p / a.base - 1) >= 0.2;
+      return { fire: a.base != null && p != null && Math.abs(p / a.base - 1) >= 0.2 };
     }
     case 'graduates':
-      return Boolean(j.token?.graduatedAt) || (j.market?.graduationPct ?? 0) >= 100;
+      return { fire: Boolean(j.token?.graduatedAt) || (j.market?.graduationPct ?? 0) >= 100 };
     case 'theme_trends':
-      return j.burst?.gtTrendingAt != null;
+      return { fire: j.burst?.gtTrendingAt != null };
     case 'gap_above':
-      return (j.venue?.rawPremium ?? 0) >= 0.05;
+      // The gap at creation is the first "last" value.
+      return crossing(a.last ?? a.base, j.venue?.rawPremium, 0.05);
     case 'net_above':
-      return (j.venue?.costs?.net ?? 0) >= 50;
-    case 'rift_closes':
-      return j.rift?.closedAt != null;
+      return crossing(a.last, j.venue?.costs?.net, 50);
+    case 'rift_closes': {
+      const r = j.rift;
+      const open = r?.id && r.closedAt == null ? r.id : null;
+      // Remember the first open rift seen; fire once it is no longer the open one.
+      if (!a.riftId) return { fire: false, patch: open ? { riftId: open } : undefined };
+      return { fire: open !== a.riftId };
+    }
   }
 }
 
@@ -37,19 +51,29 @@ export function AlertWatcher() {
     const run = async () => {
       const list = readAlerts();
       if (!list.length) return;
-      const keep: AlertRule[] = [];
+      const fired = new Set<string>();
+      const patches = new Map<string, Partial<AlertRule>>();
       for (const a of list) {
         const j = await fetch(a.source)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null);
-        if (j && crossed(a, j)) {
+        if (!j) continue;
+        const c = check(a, j);
+        if (c.patch) patches.set(a.id, c.patch);
+        if (c.fire) {
+          fired.add(a.id);
           const text = `Faultline alert: ${a.label}.`;
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
             new Notification('Faultline', { body: text });
           else setShown(text);
-        } else keep.push(a);
+        }
       }
-      saveAlerts(keep);
+      // Read again: alerts set while the checks ran are kept.
+      saveAlerts(
+        readAlerts()
+          .filter((a) => !fired.has(a.id))
+          .map((a) => ({ ...a, ...patches.get(a.id) })),
+      );
     };
     void run();
     const t = setInterval(run, 60_000);
