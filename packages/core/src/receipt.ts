@@ -38,11 +38,21 @@ export function parseMemo(text: string): { kind: ReceiptKind; id: string; hash: 
   return { kind: m[1] as ReceiptKind, id: m[2]!, hash: m[3]! };
 }
 
-/** Finds our memo in transaction log lines such as `Program log: Memo (len 120): "faultline/v1 …"`. */
+/**
+ * Finds our memo in transaction log lines. The Memo program has logged it two ways:
+ * `Program log: Memo (len 120): "faultline/v1 …"` on one line, and (current) `Program log: Memo (len 120)`
+ * followed by `Program log: faultline/v1 …` on the next line.
+ */
 export function memoFromLogs(logs: readonly string[] | null | undefined): string | null {
-  for (const l of logs ?? []) {
-    const m = /Memo \(len \d+\): "(.*)"$/.exec(l);
-    if (m?.[1]?.startsWith(MEMO_PREFIX)) return m[1];
+  const lines = logs ?? [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!;
+    const quoted = /Memo \(len \d+\): "(.*)"$/.exec(l);
+    if (quoted?.[1]?.startsWith(MEMO_PREFIX)) return quoted[1];
+    if (/Memo \(len \d+\)$/.test(l)) {
+      const text = /^Program log: (.*)$/.exec(lines[i + 1] ?? '')?.[1];
+      if (text?.startsWith(MEMO_PREFIX)) return text;
+    }
   }
   return null;
 }

@@ -293,6 +293,16 @@ describe('receipts', () => {
         `Program log: Memo (len ${m.length}): "${m}"`,
       ]),
     ).toBe(m);
+    // The current Memo program logs the length, then the text on its own line (seen on devnet, 11 Dec).
+    expect(
+      memoFromLogs([
+        'Program Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH invoke [1]',
+        `Program log: Memo (len ${m.length})`,
+        `Program log: ${m}`,
+        'Program Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH success',
+      ]),
+    ).toBe(m);
+    expect(memoFromLogs(['Program log: Memo (len 5)', 'Program log: hello'])).toBeNull();
     const r = riftPayload({
       id,
       openedAt: 'x',
