@@ -141,6 +141,59 @@ describe('premium and costs', () => {
     expect(r.venues).toBe(2);
     expect(r.best?.exchangeId).toBe('b');
   });
+  it('drops venues with impossible spreads or books too thin for the trade', () => {
+    const now = Date.now();
+    const t = (id: string, lastUsd: number, extra: Partial<Ticker> = {}): Ticker => ({
+      exchangeId: id,
+      fiat: 'X',
+      last: lastUsd,
+      lastUsd,
+      volumeUsd: 50_000,
+      spreadPct: 0.3,
+      depthUpUsd: 50_000,
+      depthDownUsd: 50_000,
+      isStale: false,
+      isAnomaly: false,
+      lastTradedAt: now - 60_000,
+      ...extra,
+    });
+    // CoinDCX INR on 11 Dec 2026: spread -800% and $20 of depth turned into +$7,132 "net".
+    const r = computePremium(
+      [t('coindcx', 1.093, { spreadPct: -800, depthDownUsd: 20 }), t('koinpark', 1.085), t('koinbx', 1.083)],
+      1,
+      now,
+      { solPriceUsd: 150 },
+    )!;
+    expect(r.venues).toBe(2);
+    expect(r.best?.exchangeId).toBe('koinpark');
+    expect(r.best!.costs.net).toBeLessThan(100);
+  });
+  it('drops a venue far from the others in the same currency', () => {
+    const now = Date.now();
+    const t = (id: string, lastUsd: number, extra: Partial<Ticker> = {}): Ticker => ({
+      exchangeId: id,
+      fiat: 'X',
+      last: lastUsd,
+      lastUsd,
+      volumeUsd: 50_000,
+      spreadPct: 0.3,
+      depthUpUsd: 50_000,
+      depthDownUsd: 50_000,
+      isStale: false,
+      isAnomaly: false,
+      lastTradedAt: now - 60_000,
+      ...extra,
+    });
+    // Bitget EUR 1.6% above 13 venues at ~0% gave +$11.69 on a 0.0% premium.
+    const r = computePremium(
+      [t('bitget', 1.016), t('kraken', 1.0), t('okx', 1.0003), t('bybit', 0.9998)],
+      1,
+      now,
+      { solPriceUsd: 150 },
+    )!;
+    expect(r.venues).toBe(3);
+    expect(r.best?.exchangeId).not.toBe('bitget');
+  });
   it('maps premiums to map states', () => {
     expect(mapState(0.001)).toBe('neutral');
     expect(mapState(0.005)).toBe('thrust1');

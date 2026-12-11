@@ -20,6 +20,9 @@ export function isEligible(t: Ticker, now: number, cfg = streetRateConfig): bool
   if (t.isStale || t.isAnomaly) return false;
   if (!t.lastTradedAt || now - t.lastTradedAt > cfg.maxTickerAgeMinutes * 60_000) return false;
   if (!(t.volumeUsd >= cfg.minTickerVolumeUsd)) return false;
+  if (t.spreadPct != null && !(t.spreadPct >= 0 && t.spreadPct <= cfg.maxSpreadPct)) return false;
+  // A book that can't take the trade size is no place to trade it.
+  if (t.depthDownUsd != null && t.depthDownUsd < cfg.tradeSize * cfg.slippage.depthShareTrigger) return false;
   return Number.isFinite(t.lastUsd) && t.lastUsd > 0;
 }
 
@@ -106,8 +109,15 @@ export function computePremium(
   now: number,
   opts: { solPriceUsd: number; jupiterFeeBps?: number | null; tradingFees?: Record<string, number> },
 ): PremiumResult | null {
-  const el = tickers.filter((t) => isEligible(t, now));
-  if (!el.length || !(globalUsd > 0)) return null;
+  const basic = tickers.filter((t) => isEligible(t, now));
+  if (!basic.length || !(globalUsd > 0)) return null;
+  const median = weightedMedian(basic.map((t) => ({ value: t.lastUsd, weight: t.volumeUsd })))!;
+  const cfg = streetRateConfig;
+  const el =
+    basic.length >= cfg.minVenuesForOutliers
+      ? basic.filter((t) => Math.abs(t.lastUsd / median - 1) <= cfg.maxVenueDeviation)
+      : basic;
+  if (!el.length) return null;
   const localUsd = weightedMedian(el.map((t) => ({ value: t.lastUsd, weight: t.volumeUsd })))!;
   const perVenue = el
     .map((t) => {

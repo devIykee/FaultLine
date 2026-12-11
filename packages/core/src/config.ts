@@ -25,6 +25,15 @@ export const streetRateConfig = {
   minCurrencyVolumeUsd: 50_000,
   minTickerVolumeUsd: 10_000,
   maxTickerAgeMinutes: 30,
+  /** Spreads outside 0..maxSpreadPct are bad data (CoinGecko has reported -800%). */
+  maxSpreadPct: 5,
+  /**
+   * A venue more than this far from the currency's volume-weighted median is a bad print, not a
+   * trade: within one country, gaps between exchanges stay under 1% (Makarov and Schoar). Applied
+   * when at least minVenuesForOutliers venues quote the currency.
+   */
+  maxVenueDeviation: 0.01,
+  minVenuesForOutliers: 3,
   openNet: 10,
   closeNet: 5,
   snapshotsInARow: 3,
