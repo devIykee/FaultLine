@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
 import { VerifyReceipt } from '@/components/VerifyReceipt';
-import { homeVitals } from '@/lib/vitals';
 import { getDb } from '@/server/db';
 import { receiptPage, vitals } from '@/server/queries';
 
@@ -46,7 +45,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       </Link>
     ) : null;
   return (
-    <Shell section="other" vitals={homeVitals(v)}>
+    <Shell>
       <h1 className="page-title">{r.kind === 'burst' ? 'Burst receipt' : 'Rift receipt'}</h1>
       <p className="mt-2 max-w-[680px] text-[15px] text-ink-2">
         When Faultline publishes a call it writes a memo to Solana with the SHA-256 hash of the payload below,

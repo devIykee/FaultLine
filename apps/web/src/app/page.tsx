@@ -1,310 +1,303 @@
-import { formatDuration, formatInt, formatPct } from '@faultline/core/format';
+import { burstConfidence, type Confidence, minScoredCalls } from '@faultline/core';
+import { formatDuration, formatInt } from '@faultline/core/format';
 import Link from 'next/link';
-import { Band } from '@/components/Band';
-import { CoinSwitch } from '@/components/CoinSwitch';
-import { LineChart } from '@/components/LineChart';
+import { TodayGlobe } from '@/components/globe/TodayGlobe';
+import { Kept } from '@/components/Money';
 import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
-import { TrackRecordList } from '@/components/TrackTable';
-import { WatchButton } from '@/components/Watch';
+import { ConfidenceBadge, EmptyState, Icon, PremiumValue, plural, Term } from '@/components/ui';
 import { MapLegend, WorldMap } from '@/components/WorldMap';
-import { WorthALook } from '@/components/WorthALook';
-import { coinSymbol, currency } from '@/lib/currencies';
-import { coinParam } from '@/lib/params';
-import { homeVitals } from '@/lib/vitals';
+import { coinSymbol, flag } from '@/lib/currencies';
 import { getDb } from '@/server/db';
-import {
-  band,
-  briefing,
-  reactionSeries,
-  recentBursts,
-  streetRate,
-  trackRecord,
-  worthALook,
-} from '@/server/queries';
+import { type CurrencyRow, recentBursts, streetRate, themesNow, trackRecord, vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const coin = coinParam((await searchParams).coin);
+const STAGE_NOTE = {
+  Forming: 'Launches picking up, not a burst yet',
+  Burst: 'Passed the burst checks',
+  Cooling: 'Burst ended within the hour',
+} as const;
+
+export default async function Today() {
   const db = await getDb();
   const now = Date.now();
-  const [brief, items, sr, b, tr, latest] = await Promise.all([
-    briefing(db, now),
-    worthALook(db, now, 'tether'),
+  const coin = 'tether';
+  const [sr, bursts, themes, tr, v] = await Promise.all([
     streetRate(db, coin),
-    band(db, now, 60),
+    recentBursts(db, { sinceMs: now - 60 * 60_000, limit: 50 }),
+    themesNow(db, now),
     trackRecord(db, now),
-    recentBursts(db, { limit: 1 }),
+    vitals(db, now),
   ]);
-  const panel = latest[0] ?? null;
-  const [series, themeBand] = panel
-    ? await Promise.all([
-        reactionSeries(db, panel.id),
-        band(db, now, 30, panel.themeId, panel.startedAt - 5 * 60_000),
-      ])
-    : [[], null];
   const sym = coinSymbol(coin);
-  const riftCount = sr.rows.filter((r) => r.rift).length;
-  const lead = tr.seismo.lead.median;
+  const open = sr.rows.filter((r) => r.rift).sort((a, b) => (b.netOn1000 ?? -1e9) - (a.netOn1000 ?? -1e9));
+  const graded = bursts.map((b) => ({
+    b,
+    c: burstConfidence({
+      tokens: b.tokenCount,
+      creators: b.distinctCreators,
+      magnitude: b.magnitude,
+      published: true,
+    }),
+  }));
+
+  // The hero is the best High or Medium signal; Low never leads.
+  const rank = (c: Confidence) => (c.grade === 'high' ? 2 : c.grade === 'medium' ? 1 : 0);
+  const riftPick = open.filter((r) => r.confidence.grade !== 'low' && r.rawPremium > 0)[0] ?? null;
+  const burstPick =
+    graded.filter((x) => x.c.grade !== 'low').sort((a, b) => b.b.magnitude - a.b.magnitude)[0] ?? null;
+  const hero: { kind: 'rift'; r: CurrencyRow } | { kind: 'burst'; x: NonNullable<typeof burstPick> } | null =
+    riftPick && (!burstPick || rank(riftPick.confidence) >= rank(burstPick.c))
+      ? { kind: 'rift', r: riftPick }
+      : burstPick
+        ? { kind: 'burst', x: burstPick }
+        : null;
+
+  // Never lead with a zero.
+  const rifts = plural(open.length, 'rift');
+  const bh = plural(bursts.length, 'launch burst');
+  const headline =
+    open.length && bursts.length
+      ? `${rifts} open and ${bh} in the last hour.`
+      : open.length
+        ? `${rifts} open. No launch bursts in the last hour.`
+        : bursts.length
+          ? `${bh} in the last hour. No rifts open.`
+          : `Launches are flowing at ${formatInt(v.perMinute)} a minute. No rifts or bursts right now.`;
+  const scored = tr.seismo.trended.n + tr.street.aboveAfterHour.n;
 
   return (
-    <Shell section="home" vitals={homeVitals(brief.v)} journey={{ current: [1], links: { 1: '#worth' } }}>
-      <section className="mb-12">
-        <h1 className="page-title max-w-[820px]">
-          In the last hour, {brief.burstsHour} launch burst{brief.burstsHour === 1 ? '' : 's'} passed
-          Faultline's checks{' '}
-          <em className="text-ink-3 not-italic font-[500]">
-            and {brief.riftsOpen} price rift{brief.riftsOpen === 1 ? ' is' : 's are'} open.
-          </em>
-        </h1>
-        <p className="mt-3 max-w-[680px] text-[17px] leading-[1.6] text-ink-3">
-          {brief.biggest
-            ? `The biggest burst is ${brief.biggest.label} at M${brief.biggest.magnitude.toFixed(1)}. `
-            : 'No bursts in the last hour. '}
-          {brief.widest
-            ? `The widest rift is ${currency(brief.widest.fiat).country} at ${formatPct(brief.widest.rawPremium, { sign: true, digits: 1 })}. `
-            : ''}
-          Updated <Time ms={now} />.
-        </p>
-      </section>
+    <Shell>
+      <h1 className="page-title max-w-[820px]">{headline}</h1>
+      <p className="mt-2 t-body text-ink-2">
+        Street Rate for {sym} and the Solana launch Seismograph. Updated <Time ms={now} mode="clock" />.
+      </p>
 
-      <div className="grid grid-cols-1 items-start gap-14 min-[1024px]:grid-cols-[minmax(0,1fr)_340px] min-[1024px]:gap-16">
-        <div className="flex min-w-0 flex-col gap-12">
-          <section id="worth" className="flex flex-col gap-4" aria-labelledby="wal">
-            <h2 id="wal" className="section-rule">
-              Worth a look
-            </h2>
-            <WorthALook
-              items={items}
-              emptyText={`No bursts or rifts right now. Launches are flowing at ${formatInt(brief.v.perMinute)} a minute.`}
-            />
-          </section>
-
-          <section className="flex min-w-0 flex-col gap-12">
-            <article className="card px-[22px] pt-5 pb-[18px]" aria-labelledby="sr">
-              <div className="h2row flex-wrap">
+      <div className="mt-6 grid grid-cols-1 items-start gap-4 min-[1024px]:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 min-[1024px]:col-span-8">
+          {hero?.kind === 'rift' && (
+            <section className="card card-pad" aria-labelledby="hero">
+              <p className="t-label text-ink-3">Best signal now</p>
+              <h2 id="hero" className="mt-1 t-h2 flex items-center gap-2">
+                <span aria-hidden="true">{flag(hero.r.fiat)}</span>
+                Rift, {hero.r.country} {sym}
+              </h2>
+              <div className="mt-4 flex flex-wrap items-end gap-x-10 gap-y-3">
                 <div>
-                  <h2 id="sr" className="h2">
-                    Street Rate
-                  </h2>
-                  <p className="sub">
-                    What a dollar of {sym} costs in local money. Select a country to see its rift.
+                  <p className="t-label text-ink-3">
+                    <Term k="kept">Kept</Term> before cash-out at {hero.r.bestExchangeName}
                   </p>
+                  <Kept
+                    costs={hero.r.costs}
+                    depthUsd={hero.r.depthUsd}
+                    estimated={hero.r.estimated}
+                    className="t-display block"
+                  />
                 </div>
-                <CoinSwitch coin={coin} base="/" />
-              </div>
-              <div className="mt-2">
-                <WorldMap rows={sr.rows} coin={coin} title={`Street Rate map for ${sym}`} />
-              </div>
-
-              <div className="h2row mt-1.5 flex-wrap">
-                <MapLegend />
-                <Link className="link text-[12.5px] text-ink-3" href={`/street-rate?coin=${coin}`}>
-                  See all {sr.rows.length} countries
-                </Link>
-              </div>
-            </article>
-
-            <article className="card overflow-hidden px-[22px] pt-5" aria-labelledby="sg">
-              <div className="h2row">
                 <div>
-                  <h2 id="sg" className="h2">
-                    Launch seismograph
-                  </h2>
-                  <p className="sub">Every Solana token launch, last 60 minutes. Select a burst to see it.</p>
+                  <p className="t-label text-ink-3">
+                    <Term k="premium">Premium</Term>
+                  </p>
+                  <PremiumValue
+                    p={hero.r.rawPremium}
+                    className="block text-[32px] leading-[40px] font-medium"
+                  />
                 </div>
-                <span className="pill pill-green">
-                  <span className="dot bg-green" />
-                  Live
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 t-label text-ink-2">
+                <ConfidenceBadge c={hero.r.confidence} showReason />
+                <span>Open for {formatDuration(now - hero.r.rift!.openedAt)}</span>
+              </div>
+              <Link
+                className="btn btn-primary mt-5"
+                href={`/street-rate/${hero.r.fiat.toLowerCase()}/exchange/${hero.r.bestExchangeId}`}
+              >
+                See the route
+              </Link>
+            </section>
+          )}
+          {hero?.kind === 'burst' && (
+            <section className="card card-pad" aria-labelledby="hero">
+              <p className="t-label text-ink-3">Best signal now</p>
+              <h2 id="hero" className="mt-1 t-h2">
+                Burst, {hero.x.b.label}
+              </h2>
+              <div className="mt-4 flex flex-wrap items-end gap-x-10 gap-y-3">
+                <div>
+                  <p className="t-label text-ink-3">
+                    <Term k="magnitude">Magnitude</Term>
+                  </p>
+                  <span className="num t-display block">M{hero.x.b.magnitude.toFixed(1)}</span>
+                </div>
+                <div>
+                  <p className="t-label text-ink-3">Tokens, creators</p>
+                  <span className="num block text-[32px] leading-[40px] font-medium">
+                    {hero.x.b.tokenCount}, {hero.x.b.distinctCreators}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 t-label text-ink-2">
+                <ConfidenceBadge c={hero.x.c} showReason />
+                <span>
+                  Detected <Time ms={hero.x.b.detectedAt} mode="ago" />
                 </span>
               </div>
-              <div className="mt-3.5">
-                <Band
-                  data={b}
-                  height={150}
-                  ariaLabel={`Launches per 10 seconds over the last hour, with ${b.bursts.length} bursts flagged`}
-                  startLabel="60 min ago"
+              <Link className="btn btn-primary mt-5" href={`/seismograph/${hero.x.b.id}`}>
+                See the burst
+              </Link>
+            </section>
+          )}
+
+          <section className="card card-pad" aria-labelledby="rifts">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="rifts" className="h2">
+                Open rifts
+              </h2>
+              <Link className="link t-label" href="/street-rate">
+                See all {plural(sr.rows.length, 'currency', 'currencies')}
+              </Link>
+            </div>
+            {open.length ? (
+              <ul className="mt-2">
+                {open.slice(0, 5).map((r) => (
+                  <li key={r.fiat} className="border-b border-rule last:border-0">
+                    <Link
+                      href={`/street-rate/${r.fiat.toLowerCase()}`}
+                      className="grid min-h-[52px] grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1 py-2 hover:bg-[var(--surface-2)] max-sm:grid-cols-[1fr_auto]"
+                    >
+                      <span className="min-w-0 t-small font-medium">
+                        <span aria-hidden="true">{flag(r.fiat)}</span> {r.country}{' '}
+                        <span className="t-caption font-normal text-ink-3">
+                          {sym}, open for {formatDuration(now - r.rift!.openedAt)}
+                        </span>
+                      </span>
+                      <span className="max-sm:hidden">
+                        <ConfidenceBadge c={r.confidence} />
+                      </span>
+                      <span className="text-right">
+                        <PremiumValue p={r.rawPremium} className="block t-small" />
+                        <Kept
+                          costs={r.costs}
+                          depthUsd={r.depthUsd}
+                          estimated={r.estimated}
+                          className="t-caption"
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-3">
+                <EmptyState
+                  title="No rifts open"
+                  line="A rift opens when a gap leaves at least $10 per $1,000 after every cost for 15 minutes."
+                  action={
+                    <Link className="btn btn-outline btn-sm" href="/street-rate">
+                      See every currency
+                    </Link>
+                  }
                 />
               </div>
-              <div className="statrow -mx-[22px] mt-3.5">
-                <div>
-                  <span>Launches today</span>
-                  <b>{formatInt(brief.v.launchesToday)}</b>
-                </div>
-                <div>
-                  <span>Per minute</span>
-                  <b>{formatInt(brief.v.perMinute)}</b>
-                </div>
-                <div>
-                  <span>Bursts published</span>
-                  <b>{formatInt(tr.seismo.published)}</b>
-                </div>
-                <div>
-                  <span>Largest, last hour</span>
-                  <b>{brief.v.largestHour != null ? `M${brief.v.largestHour.toFixed(1)}` : '—'}</b>
-                </div>
-              </div>
-            </article>
+            )}
+          </section>
+
+          <section className="card card-pad" aria-labelledby="tr">
+            <h2 id="tr" className="h2">
+              Track record
+            </h2>
+            {scored < minScoredCalls ? (
+              <p className="mt-1 t-small text-ink-2">
+                Too early to score: {scored} of {minScoredCalls} calls needed. Every call is already recorded
+                on Solana.
+              </p>
+            ) : (
+              <p className="mt-1 t-small text-ink-2">
+                {plural(scored, 'scored call')}. Bursts trended within 6 h{' '}
+                {tr.seismo.trended.p != null ? `${Math.round(tr.seismo.trended.p * 100)}%` : 'not yet'} of the
+                time.
+              </p>
+            )}
+            <Link className="link mt-2 inline-block t-label" href="/track-record">
+              See the track record
+            </Link>
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-10 min-[1024px]:sticky min-[1024px]:top-[84px]">
-          {panel && (
-            <aside className="panel" aria-labelledby="lb">
-              <div className="k">Latest burst</div>
-              <h2 id="lb" className="mt-1.5 mb-1 text-[26px] font-[560] tracking-[-0.03em]">
-                {panel.label}
+        <div className="flex min-w-0 flex-col gap-4 min-[1024px]:col-span-4">
+          <section className="card card-pad" aria-labelledby="sg">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="sg" className="h2">
+                Seismograph
               </h2>
-              <div className="text-[13px] text-ink-3">
-                Detected <Time ms={panel.detectedAt} mode="datetime" />
-              </div>
-              {panel.receipt?.status === 'confirmed' ? (
-                <Link
-                  href={`/receipts/${panel.id}`}
-                  className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2"
-                >
-                  <span className="dot bg-green" />
-                  Recorded on Solana
-                </Link>
-              ) : (
-                <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-[560] text-ink-2">
-                  Recording on Solana
-                </span>
-              )}
-              <div className="my-5 grid grid-cols-2 gap-3 border-y border-rule py-[18px]">
-                <div>
-                  <b className="num text-[40px]">{panel.magnitude.toFixed(1)}</b>
-                  <sup className="relative top-1 ml-0.5 align-top text-[14px] text-ink-3">M</sup>
-                  <small className="mt-1.5 block text-[12px] text-ink-3">Magnitude</small>
-                </div>
-                <div>
-                  <b className="num text-[40px]">{panel.distinctCreators}</b>
-                  <sup className="relative top-1 ml-1 align-top text-[14px] text-ink-3">
-                    of {panel.tokenCount}
-                  </sup>
-                  <small className="mt-1.5 block text-[12px] text-ink-3">Distinct creators</small>
-                </div>
-              </div>
-              <div className="mb-1.5 flex justify-between text-[13px] font-medium">
-                Original against copycats
-                <span className="font-normal text-ink-3">
-                  Since <Time ms={panel.detectedAt} />
-                </span>
-              </div>
-              {series.filter((p) => p.original != null).length > 1 ? (
-                <LineChart
-                  height={150}
-                  color="#242424"
-                  area="rgba(17,17,17,.05)"
-                  zero
-                  points={series.filter((p) => p.original != null).map((p) => ({ t: p.t, v: p.original! }))}
-                  compare={{
-                    points: series.filter((p) => p.copycats != null).map((p) => ({ t: p.t, v: p.copycats! })),
-                    label: `Copycats ${formatPct(series.filter((p) => p.copycats != null).at(-1)?.copycats ?? 0, { sign: true, digits: 0 })}`,
-                  }}
-                  tag={`${formatPct(series.filter((p) => p.original != null).at(-1)!.original!, { sign: true, digits: 0 })} now`}
-                  xLabels={[
-                    { t: panel.detectedAt, label: <Time ms={panel.detectedAt} /> },
-                    { t: series.at(-1)!.t, label: <Time ms={series.at(-1)!.t} /> },
-                  ]}
-                  ariaLabel="Price change of the original against the copycats' average since detection"
-                />
-              ) : (
-                <p className="text-[13px] text-ink-3">
-                  Prices since detection appear after the first pool snapshot.
-                </p>
-              )}
-              <div className="mt-[18px] mb-5 flex gap-2.5">
-                <Link className="btn btn-green h-12 flex-1" href={`/seismograph/${panel.id}`}>
-                  See the burst
-                </Link>
-                <WatchButton
-                  icon
-                  item={{ key: `burst:${panel.id}`, label: panel.label, href: `/seismograph/${panel.id}` }}
-                  label="Watch this burst"
-                  className="icon-btn !h-12 !w-12"
-                />
-              </div>
-              {themeBand && (
-                <div className="hr pt-4">
-                  <div className="mb-1.5 flex justify-between text-[13px] font-medium">
-                    Launches in this theme
-                    <span className="inline-flex items-center gap-1.5 text-[12px] font-[560] text-coral-ink">
-                      <span className="dot bg-coral" />
-                      Burst window
-                    </span>
-                  </div>
-                  <ThemeBars counts={themeBand.counts} />
-                  <div className="mt-2 flex justify-between text-[13px] text-ink-3">
-                    <Time ms={themeBand.start} />
-                    <Time ms={themeBand.end} />
-                  </div>
-                </div>
-              )}
-            </aside>
-          )}
-          <TrackRecordList
-            rows={[
-              {
-                call: 'Burst trended on GeckoTerminal within 6 h',
-                r: tr.seismo.trended,
-                compared:
-                  lead != null
-                    ? `Median lead ${formatDuration(lead * 60_000)}`
-                    : 'Lead time not measured yet',
-              },
-              {
-                call: 'Original graduated within 24 h',
-                r: tr.seismo.graduated,
-                digits: 1,
-                compared:
-                  tr.seismo.baseRate.p != null
-                    ? `${(tr.seismo.baseRate.p * 100).toFixed(1)}% of all launches`
-                    : 'Base rate not measured yet',
-              },
-              {
-                call: 'Rift still above $10 net after 1 h',
-                r: tr.street.aboveAfterHour,
-                compared:
-                  tr.street.medianDuration.median != null
-                    ? `Median open ${formatDuration(tr.street.medianDuration.median * 60_000)}`
-                    : `${tr.street.opened} rifts opened`,
-              },
-            ]}
+              <span className="t-caption text-ink-3">{formatInt(v.perMinute)} launches a minute</span>
+            </div>
+            <p className="sub">Busiest themes in the last 10 minutes.</p>
+            {themes.length ? (
+              <ol className="mt-2">
+                {themes.map((t) => {
+                  const body = (
+                    <>
+                      <span className="min-w-0">
+                        <span className="block truncate t-small font-medium">{t.label}</span>
+                        <span className="block t-caption text-ink-3">{STAGE_NOTE[t.stage]}</span>
+                      </span>
+                      <span className="text-right">
+                        <span
+                          className={`badge ${t.stage === 'Burst' ? 'badge-warn' : t.stage === 'Cooling' ? 'badge-muted' : 'badge-medium'}`}
+                        >
+                          {t.stage}
+                          {t.magnitude != null ? ` M${t.magnitude.toFixed(1)}` : ''}
+                        </span>
+                        <span className="block t-caption text-ink-3">
+                          {plural(t.last10, 'launch', 'launches')}
+                        </span>
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={t.themeId} className="border-b border-rule last:border-0">
+                      {t.burstId ? (
+                        <Link
+                          href={`/seismograph/${t.burstId}`}
+                          className="flex min-h-[52px] items-center justify-between gap-3 py-2"
+                        >
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className="flex min-h-[52px] items-center justify-between gap-3 py-2">
+                          {body}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="mt-2 t-small text-ink-2">
+                No theme has more than one launch in the last 10 minutes.
+              </p>
+            )}
+            <Link className="link mt-3 inline-flex items-center gap-1 t-label" href="/seismograph">
+              Open the Seismograph
+              <Icon name="chevron" size={12} />
+            </Link>
+          </section>
+
+          <TodayGlobe
+            rows={sr.rows}
+            coin={coin}
+            now={now}
+            fallback={
+              <>
+                <WorldMap rows={sr.rows} coin={coin} title={`Premium for ${sym} by country`} />
+                <MapLegend />
+              </>
+            }
           />
         </div>
       </div>
     </Shell>
-  );
-}
-
-/** Small bar chart of a theme's launches, 1-minute groups, for the latest-burst panel. */
-function ThemeBars({ counts }: { counts: number[] }) {
-  const groups: number[] = [];
-  for (let i = 0; i < counts.length; i += 6) groups.push(counts.slice(i, i + 6).reduce((s, c) => s + c, 0));
-  const max = Math.max(1, ...groups);
-  const w = 308 / Math.max(1, groups.length);
-  return (
-    <svg viewBox="0 0 308 92" width="100%" aria-hidden="true">
-      {groups.map((g, i) => {
-        const h = 4 + (g / max) * 80;
-        return (
-          <rect
-            key={i}
-            x={i * w + w * 0.2}
-            y={90 - h}
-            width={Math.max(2, w * 0.6)}
-            height={h}
-            rx="2"
-            fill={g > 0 ? '#E5603A' : '#DADADA'}
-          />
-        );
-      })}
-    </svg>
   );
 }

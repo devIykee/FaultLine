@@ -13,7 +13,11 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'off',
     // Use a preinstalled Chromium when one is given (the cloud container has one at this path).
-    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+    // SwiftShader gives headless Chromium WebGL2, so the globe tests run without a GPU.
+    launchOptions: {
+      ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+    },
   },
   webServer: {
     command: `next start -p ${PORT}`,

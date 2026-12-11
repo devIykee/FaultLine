@@ -1,32 +1,28 @@
 import type { ReactNode } from 'react';
 import { env } from '@/server/env';
-import { Footer, Header, type Vital } from './Header';
-import type { JourneyProps } from './Journey';
+import { BottomNav } from './Chrome';
+import { Footer, Header } from './Header';
 
-export function Shell({
-  children,
-  vitals,
-  section,
-  journey,
-  footerNote,
-}: {
-  children: ReactNode;
-  vitals: Vital[];
-  section: 'home' | 'seismograph' | 'street-rate' | 'track-record' | 'other';
-  journey?: JourneyProps;
-  footerNote?: string;
-}) {
+/** The page frame: header with status strip, main content, footer, and the phone tab bar. */
+export function Shell({ children }: { children: ReactNode }) {
+  // One wrapping element: Next streams late metadata tags beside the page, and a bare fragment
+  // here lets them land where React expects the skip link (an intermittent hydration error).
   return (
-    <div className="app">
+    <div className="contents">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-[6px] focus:bg-surface focus:px-4 focus:py-2"
       >
         Skip to content
       </a>
-      <Header vitals={vitals} section={section} journey={journey} sample={env.fixture} />
-      <main id="main">{children}</main>
-      <Footer sample={env.fixture} extra={footerNote} />
+      <Header sample={env.fixture} />
+      <div className="app">
+        <main id="main" className="page-fade pt-6 min-[640px]:pt-8">
+          {children}
+        </main>
+        <Footer sample={env.fixture} />
+      </div>
+      <BottomNav />
     </div>
   );
 }

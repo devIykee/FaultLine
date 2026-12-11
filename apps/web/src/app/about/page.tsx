@@ -2,9 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { ATTENTION, GAPS, type Study } from '@/lib/research';
-import { homeVitals } from '@/lib/vitals';
-import { getDb } from '@/server/db';
-import { vitals } from '@/server/queries';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -47,9 +44,8 @@ function Studies({ id, title, rows }: { id: string; title: string; rows: Study[]
 }
 
 export default async function AboutPage() {
-  const v = await vitals(await getDb());
   return (
-    <Shell section="other" vitals={homeVitals(v)}>
+    <Shell>
       <h1 className="page-title">About Faultline</h1>
       <div className="mt-3 max-w-[720px] text-[15px] leading-relaxed text-ink-2">
         <p>

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Band } from '@/components/Band';
-import { Breadcrumb } from '@/components/Journey';
+import { Breadcrumb } from '@/components/Header';
 import { ReceiptNote } from '@/components/ReceiptNote';
 import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
@@ -83,20 +83,8 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
   );
 
   return (
-    <Shell
-      section="seismograph"
-      vitals={[
-        { label: 'Magnitude', value: `M${b.magnitude.toFixed(1)}` },
-        { label: 'Tokens', value: formatInt(b.tokenCount) },
-        { label: 'Distinct creators', value: creators },
-        { label: 'Time to detect', value: detectText },
-      ]}
-      journey={{
-        current: [2, 3],
-        links: { 1: '/', 2: '#investigate', 3: '#connect', ...(marketHref ? { 4: marketHref } : {}) },
-      }}
-    >
-      <Breadcrumb items={[{ label: 'Signals', href: '/seismograph' }, { label: b.label }]} />
+    <Shell>
+      <Breadcrumb items={[{ label: 'Seismograph', href: '/seismograph' }, { label: b.label }]} />
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
         <div className="flex min-w-0 flex-col gap-5">
           <section id="investigate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">

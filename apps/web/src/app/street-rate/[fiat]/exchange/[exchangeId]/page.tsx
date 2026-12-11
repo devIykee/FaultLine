@@ -1,21 +1,24 @@
-import { formatCompactUsd, formatDuration, formatPct, formatPrice, formatUsd } from '@faultline/core/format';
+import { formatCompactUsd, formatDuration, formatPct, formatPrice } from '@faultline/core/format';
 import { riftScoring } from '@faultline/core/receipt';
 import { ROUTE_MINT } from '@faultline/solana/mints';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ActPanel } from '@/components/ActPanel';
-import { Breadcrumb } from '@/components/Journey';
-import { LineChart } from '@/components/LineChart';
-import { ReceiptNote } from '@/components/ReceiptNote';
-import { ScoringBox } from '@/components/ScoringBox';
+import { ActDock } from '@/components/ActDock';
+import { ActPanel, type Tab } from '@/components/ActPanel';
+import { Breadcrumb } from '@/components/Header';
+import { CostLadder, Kept } from '@/components/Money';
+import { PremiumChart } from '@/components/PremiumChart';
+import { ReceiptChip } from '@/components/ReceiptChip';
+import { RouteTab } from '@/components/RouteTab';
 import { Shell } from '@/components/Shell';
-import { Swap } from '@/components/Swap';
 import { Time } from '@/components/Time';
+import { ConfidenceBadge, Icon, PremiumValue, plural, Term } from '@/components/ui';
 import { CAUTION } from '@/components/WhyGap';
-import { coinSymbol, currency } from '@/lib/currencies';
+import { coinSymbol, currency, flag } from '@/lib/currencies';
 import { coinParam } from '@/lib/params';
 import { getDb } from '@/server/db';
 import { exchangePage } from '@/server/queries';
+import { verdicts } from '@/server/verify';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,47 +32,41 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const p = await exchangePage(await getDb(), fiat, exchangeId, coinParam((await searchParams).coin)).catch(
     () => null,
   );
-  return p ? { title: `${p.venue.name}, ${p.fiat}` } : {};
+  return p ? { title: `${p.venue.name}, ${currency(p.fiat).country}` } : {};
 }
 
 export default async function ExchangePage({ params, searchParams }: Props) {
   const { fiat, exchangeId } = await params;
-  const coin = coinParam((await searchParams).coin);
+  const sp = await searchParams;
+  const coin = coinParam(sp.coin);
+  const initial: Tab = sp.tab === 'alert' ? 'alert' : sp.tab === 'watch' ? 'watch' : 'first';
   const now = Date.now();
-  const p = await exchangePage(await getDb(), fiat, exchangeId, coin, now);
+  const db = await getDb();
+  const p = await exchangePage(db, fiat, exchangeId, coin, now);
   if (!p) notFound();
   const v = p.venue;
   const c = currency(p.fiat);
   const sym = coinSymbol(coin);
   const q = coin === 'tether' ? '' : `?coin=${coin}`;
-  const riftHref = `/street-rate/${p.fiat.toLowerCase()}${q}`;
-  const href = `/street-rate/${p.fiat.toLowerCase()}/exchange/${v.exchangeId}${q}`;
+  const lower = p.fiat.toLowerCase();
+  const riftHref = `/street-rate/${lower}${q}`;
+  const href = `/street-rate/${lower}/exchange/${v.exchangeId}${q}`;
   const k = v.costs;
-  const mint = ROUTE_MINT[coin];
-  const routable = mint != null && v.rawPremium > 0;
+  const mint = ROUTE_MINT[coin] ?? null;
   const open = p.rift && !p.rift.closedAt ? p.rift : null;
-  const why =
-    p.rank === 1
-      ? `It leaves the most after costs of the ${p.venueCount} exchanges quoting ${p.fiat}.`
-      : `Number ${p.rank} of ${p.venueCount} exchanges quoting ${p.fiat} by what $1,000 leaves after costs.`;
-  const costRows: [string, string, number][] = [
-    ['Swap on Jupiter', `SOL to ${sym}`, k.swap],
-    [
-      'Exchange spread',
-      v.spreadPct == null
-        ? 'Not reported'
-        : `${formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}, the full spread`,
-      k.spread,
-    ],
-    ['Trading fee', 'Default 0.35% unless listed', k.tradingFee],
-    ['Withdrawal fee', 'Default', k.withdrawal],
-    ['Solana network fees', 'Rounded up', k.network],
-    ['Slippage', k.slippage > 0 ? 'The trade is large against this book' : 'Book is deep enough', k.slippage],
-  ];
-  const gapPts = p.series.map((s) => ({ t: s.t, v: s.gap }));
-  const costPct = k.total / k.size;
-  const vmax = Math.max(0.01, costPct, ...gapPts.map((x) => x.v));
-  const vmin = Math.min(0, ...gapPts.map((x) => x.v));
+  const usable = !v.excluded;
+  const blocked = !mint
+    ? 'BTC has no route over Solana. Faultline shows the gap without one.'
+    : v.rawPremium <= 0
+      ? 'This is a discount, so selling here leaves less than the global price. Faultline routes premiums only.'
+      : !usable
+        ? `${v.name} is excluded right now (${v.excluded!.replace(/^Excluded: /, '').toLowerCase()}), so Faultline doesn't route to it.`
+        : null;
+  const why = !usable
+    ? `Excluded from the premium: ${v.excluded!.toLowerCase()}.`
+    : p.rank === 1
+      ? `Keeps the most after costs of the ${plural(p.venueCount, 'usable exchange')} quoting ${p.fiat}.`
+      : `Number ${p.rank} of ${p.venueCount} usable exchanges quoting ${p.fiat}, by what your amount keeps after costs.`;
   const steps = [
     {
       title: coin === 'solana' ? 'Start with SOL in your wallet' : `Buy ${sym} with SOL on Jupiter`,
@@ -78,273 +75,262 @@ export default async function ExchangePage({ params, searchParams }: Props) {
     },
     {
       title: `Send ${sym} to ${v.name} over Solana`,
-      note: `Check that your exchange accepts ${sym} deposits on the Solana network.`,
+      note: `Check that ${v.name} accepts ${sym} deposits on the Solana network.`,
     },
-    { title: `Sell ${sym} for ${c.plural} at the local price`, note: `On ${v.name}.` },
+    { title: `Sell ${sym} for ${c.plural}`, note: `At the local price on ${v.name}.` },
     { title: `Turn ${c.plural} back into dollars`, note: "Faultline can't do this step for you." },
   ];
+  const gapPts = p.series.map((s) => ({ t: s.t, v: s.gap }));
+  const costPct = k.total / k.size;
+  const vd = p.rift?.receipt ? await verdicts(db, [p.rift.receipt.id]) : new Map();
+  const spreadNote =
+    v.spreadPct == null
+      ? 'Not reported, counted as 0'
+      : `${formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}, the full spread`;
+  const name = `${v.name} ${p.fiat}`;
 
   return (
-    <Shell
-      section="street-rate"
-      vitals={[
-        { label: 'Net on $1,000', value: formatUsd(k.net, { sign: true, digits: 2 }) },
-        { label: 'Gap', value: formatPct(v.rawPremium, { sign: true, digits: 1 }) },
-        { label: 'Costs', value: formatUsd(k.total, { digits: 2 }) },
-        { label: 'Rift open for', value: open ? formatDuration(now - open.openedAt) : 'Not open' },
-      ]}
-      journey={{
-        current: [4, 5],
-        links: { 1: '/', 2: riftHref, 3: `${riftHref}#connect`, 4: '#evaluate', 5: '#act' },
-      }}
-    >
+    <Shell>
       <Breadcrumb
         items={[
-          { label: 'Signals', href: `/street-rate${q}` },
-          { label: `${c.country}, ${sym}`, href: riftHref },
-          { label: `${v.name} market` },
+          { label: 'Street Rate', href: `/street-rate${q}` },
+          { label: c.country, href: riftHref },
+          { label: v.name },
         ]}
       />
-      <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section id="evaluate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">
-            <p className="kind">
-              <span className="pill pill-coral">
-                <span className="dot bg-coral" />
-                Market: {sym} for {c.long}
-              </span>
+      <div className="grid grid-cols-1 items-start gap-4 min-[1024px]:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 min-[1024px]:col-span-8">
+          <section className="card card-pad" aria-labelledby="t">
+            <p className="t-label text-ink-3">
+              <span aria-hidden="true">{flag(p.fiat)}</span> {sym} for {c.plural}
             </p>
-            <div className="mt-4 grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_auto]">
+            <h1 id="t" className="page-title mt-1">
+              {v.name}
+            </h1>
+            <p className="mt-2 max-w-[560px] t-body text-ink-2">{why}</p>
+            <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-4">
               <div>
-                <h1 id="t" className="page-title">
-                  {v.name}
-                </h1>
-                <p className="mt-3 max-w-[520px] text-[15px] text-ink-2">{why}</p>
-              </div>
-              <div>
-                <b className="num big72">{formatUsd(k.net, { sign: k.net < 0, digits: 2 })}</b>
-                <p className="mt-2 text-[12.5px] text-ink-3">Estimated net on $1,000, after every cost</p>
-              </div>
-            </div>
-            <div className="statrow -mx-[22px] mt-6" style={{ ['--cols' as string]: 5 }}>
-              <div>
-                <span>Price in {c.plural}</span>
-                <b>{v.last.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b>
-              </div>
-              <div>
-                <span>In dollars</span>
-                <b>{formatPrice(v.lastUsd)}</b>
-              </div>
-              <div>
-                <span>Spread</span>
-                <b>{v.spreadPct == null ? '—' : formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}</b>
-              </div>
-              <div>
-                <span>Moves the price 2%</span>
-                <b>{v.depthDownUsd == null ? '—' : formatCompactUsd(v.depthDownUsd)}</b>
-              </div>
-              <div>
-                <span>Volume, 24 h</span>
-                <b>{formatCompactUsd(v.volumeUsd)}</b>
-              </div>
-            </div>
-            <div className="-mx-[22px] border-t border-rule px-[22px] py-5">
-              <h2 className="h2">Gap on this exchange, last 24 hours</h2>
-              <p className="sub mb-3">
-                {v.name}'s price in dollars against the global price, with the cost line on $1,000.
-              </p>
-              <LineChart
-                points={gapPts}
-                height={220}
-                color="#E5603A"
-                area="rgba(229,96,58,.08)"
-                zero
-                compare={{ value: costPct, label: 'Costs on $1,000' }}
-                tag={`${formatPct(v.rawPremium, { sign: true, digits: 1 })} now`}
-                yTicks={[
-                  { v: vmin, label: formatPct(vmin, { sign: true, digits: 1 }) },
-                  { v: vmax, label: formatPct(vmax, { sign: true, digits: 1 }) },
-                ]}
-                xLabels={
-                  gapPts.length
-                    ? [
-                        { t: gapPts[0]!.t, label: <Time ms={gapPts[0]!.t} /> },
-                        { t: gapPts.at(-1)!.t, label: 'Now' },
-                      ]
-                    : []
-                }
-                ariaLabel={`Gap on ${v.name} over the last 24 hours, with the cost line`}
-              />
-              <p className="source">
-                Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} />
-                {p.fxRef
-                  ? `. Compared at CoinGecko's reference rate: 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}.`
-                  : '.'}
-              </p>
-            </div>
-          </section>
-
-          <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-2">
-            <section className="card px-[22px] py-5" aria-labelledby="costs">
-              <h2 id="costs" className="h2">
-                Costs on $1,000
-              </h2>
-              <table className="tbl mt-3">
-                <tbody>
-                  <tr>
-                    <td>Gap of {formatPct(v.rawPremium, { sign: false, digits: 1 })}</td>
-                    <td className="r font-medium">{formatUsd(k.gross, { sign: true, digits: 2 })}</td>
-                  </tr>
-                  <tr>
-                    <td>Every cost together</td>
-                    <td className="r">{formatUsd(-k.total, { sign: true, digits: 2 })}</td>
-                  </tr>
-                  <tr>
-                    <td className="font-medium">Net</td>
-                    <td className="r font-medium">{formatUsd(k.net, { sign: true, digits: 2 })}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <details className="reveal mt-2 border-t border-rule pt-3">
-                <summary className="text-[13px] font-[560] text-ink-2 hover:text-ink">
-                  <svg
-                    className="chev mr-1.5 align-[-1px]"
-                    width="10"
-                    height="10"
-                    viewBox="0 0 10 10"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M3.5 2 6.5 5l-3 3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  See each cost
-                </summary>
-                <table className="tbl mt-2">
-                  <tbody>
-                    {costRows.map(([label, note, amt]) => (
-                      <tr key={label}>
-                        <td>
-                          {label}
-                          <span className="block text-[12px] text-ink-3">{note}</span>
-                        </td>
-                        <td className="r">{formatUsd(-amt, { sign: true, digits: 2 })}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </section>
-            <section className="card px-[22px] py-5" aria-labelledby="route">
-              <h2 id="route" className="h2">
-                Route over Solana
-              </h2>
-              {mint ? (
-                <ol className="mt-3 flex flex-col">
-                  {steps.map((s, i) => (
-                    <li key={s.title} className="border-b border-rule py-2.5 last:border-0">
-                      <span className="num text-[12.5px] font-bold text-coral-ink">Step {i + 1}</span>
-                      <p className="font-medium">{s.title}</p>
-                      <p className="text-[13px] text-ink-2">{s.note}</p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="mt-3 text-[13.5px] text-ink-2">
-                  BTC has no route over Solana. Faultline shows the gap without one.
+                <p className="t-label text-ink-3">
+                  <Term k="kept">Kept</Term> before cash-out
                 </p>
-              )}
-            </section>
-          </div>
-
-          <ScoringBox
-            intro={
-              <>
-                Set when the rift opened
+                <Kept
+                  costs={k}
+                  depthUsd={v.depthDownUsd}
+                  estimated={v.estimated}
+                  className="t-display block"
+                />
+              </div>
+              <div>
+                <p className="t-label text-ink-3">
+                  <Term k="premium">Gap</Term> here
+                </p>
+                <PremiumValue p={v.rawPremium} className="block text-[32px] leading-[40px] font-medium" />
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 t-label text-ink-2">
+              <ConfidenceBadge c={p.confidence} showReason />
+              <span>
                 {open ? (
                   <>
-                    {' '}
-                    at <Time ms={open.openedAt} />
+                    Rift open for {formatDuration(now - open.openedAt)}, since{' '}
+                    <Time ms={open.openedAt} mode="clock" />
+                  </>
+                ) : p.rift?.closedAt ? (
+                  <>
+                    Rift closed <Time ms={p.rift.closedAt} mode="ago" />
                   </>
                 ) : (
-                  ''
-                )}{' '}
-                and written into its Solana receipt, so the rules can't change after the fact.
-              </>
-            }
-            head={['Rule', 'Now']}
-            rows={
-              p.rift
-                ? [
-                    [
-                      `The rift closes after ${riftScoring.closesWhen.snapshotsInARow} snapshots in a row under $${riftScoring.closesWhen.netUnder} net on $${riftScoring.closesWhen.onSize.toLocaleString('en-US')}`,
-                      p.check?.status === 'closed' ? (
-                        <>
-                          Closed at <Time ms={p.rift.closedAt!} />
-                        </>
-                      ) : (
-                        'Open'
-                      ),
-                    ],
-                    ['How long it stayed open', formatDuration(p.check?.durationMs ?? 0)],
-                    ['Peak net on $1,000', formatUsd(p.rift.peakNet, { digits: 2 })],
-                  ]
-                : [['No rift is open for this currency', 'Nothing to score yet']]
-            }
-            foot={
-              <>
-                Faultline never calls a rift a sure profit. The track record shows how long past rifts lasted.
-              </>
-            }
-          />
+                  'No rift open'
+                )}
+              </span>
+            </div>
+            <dl className="stats mt-5">
+              <div>
+                <dt>Price in {p.fiat}</dt>
+                <dd>{v.last.toLocaleString('en-US', { maximumFractionDigits: 2 })}</dd>
+              </div>
+              <div>
+                <dt>Local price in USD</dt>
+                <dd>{formatPrice(v.lastUsd)}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Term k="spread">Spread</Term>
+                </dt>
+                <dd>
+                  {v.spreadPct == null
+                    ? 'Not reported'
+                    : formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Term k="depth">Depth to move price 2%</Term>
+                </dt>
+                <dd>{v.depthDownUsd == null ? 'Not reported' : formatCompactUsd(v.depthDownUsd)}</dd>
+              </div>
+              <div>
+                <dt>Volume, 24 h</dt>
+                <dd>{formatCompactUsd(v.volumeUsd)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="card card-pad" aria-labelledby="costs">
+            <h2 id="costs" className="h2">
+              What your amount keeps
+            </h2>
+            <p className="sub mb-2">
+              Every cost from start to finish. Change your amount in the bar at the top.
+            </p>
+            <CostLadder
+              costs={k}
+              depthUsd={v.depthDownUsd}
+              premium={v.rawPremium}
+              fiat={p.fiat}
+              coinSymbol={sym}
+              spreadNote={spreadNote}
+              tradingEstimated={v.estimated}
+              estimated={v.estimated}
+              swapLabel={coin === 'solana' ? 'No swap needed for SOL' : `SOL to ${sym}, about 0.1%`}
+            />
+          </section>
+
+          <section className="card card-pad" aria-labelledby="ch">
+            <h2 id="ch" className="h2">
+              Gap on {v.name},{' '}
+              {p.collectingSince ? (
+                <>
+                  since <Time ms={p.collectingSince} mode="clock" />
+                </>
+              ) : (
+                'last 24 h'
+              )}
+            </h2>
+            <p className="sub mb-3">
+              The local price in dollars against the global price, with the cost line.
+            </p>
+            <PremiumChart
+              points={gapPts.map((x) => ({ t: x.t, v: x.v }))}
+              start={p.takenAt - 24 * 3_600_000}
+              end={p.takenAt}
+              costPct={costPct}
+              costLabel="Costs"
+              normal={null}
+              collectingSince={p.collectingSince}
+              summary={`Gap on ${v.name} over the last 24 hours, ${formatPct(v.rawPremium, { sign: true, digits: 1 })} now, against costs of ${formatPct(costPct, { sign: false, digits: 1 })}.`}
+            />
+            <p className="source">
+              Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} mode="ago" />
+              {p.fxRef
+                ? `. Reference rate 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}.`
+                : '.'}
+            </p>
+          </section>
+
+          <details className="reveal card card-pad">
+            <summary className="flex min-h-[44px] items-center gap-2 h2">
+              <svg className="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M3.5 2 6.5 5l-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+              How this rift is scored
+            </summary>
+            <div className="mt-3 t-small text-ink-2">
+              <p>
+                A rift closes after {riftScoring.closesWhen.snapshotsInARow} five-minute snapshots in a row
+                under ${riftScoring.closesWhen.netUnder} kept on $
+                {riftScoring.closesWhen.onSize.toLocaleString('en-US')}. The rules are written into the rift's
+                Solana receipt when it opens, so they can't change after the fact.
+              </p>
+              {p.rift && (
+                <dl className="stats mt-4">
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{p.check?.status === 'closed' ? 'Closed' : 'Open'}</dd>
+                  </div>
+                  <div>
+                    <dt>Open for</dt>
+                    <dd>{formatDuration(p.check?.durationMs ?? 0)}</dd>
+                  </div>
+                  <div>
+                    <dt>Peak kept on $1,000</dt>
+                    <dd>${p.rift.peakNet.toFixed(0)}</dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+          </details>
         </div>
 
-        <ActPanel
-          firstLabel="Route"
-          first={
-            routable && coin !== 'solana' ? (
-              <Swap
-                outputMint={mint!}
-                outputSymbol={sym}
-                cta="Start with step 1"
-                note="Steps 3 and 4 happen on the exchange, not in Faultline."
-              />
-            ) : (
-              <p className="text-[13.5px]">
-                {!mint
-                  ? 'BTC has no route over Solana.'
-                  : v.rawPremium <= 0
-                    ? 'This is a discount. Faultline routes premiums only for now.'
-                    : 'You already hold SOL: start with step 2.'}
-              </p>
-            )
-          }
-          watch={{ key: `exchange:${coin}:${p.fiat}:${v.exchangeId}`, label: `${v.name}, ${p.fiat}`, href }}
-          alerts={{
-            choices: [
-              { kind: 'gap_above', label: 'The gap passes 5%' },
-              { kind: 'net_above', label: 'Net passes $50 on $1,000' },
-              { kind: 'rift_closes', label: 'The rift closes' },
-            ],
-            source: `/api/street-rate/${p.fiat.toLowerCase()}/exchanges/${v.exchangeId}?coin=${coin}`,
-            base: v.rawPremium,
-          }}
-          footer={
-            <>
-              <p className="callout">{CAUTION}</p>
-              {p.rift && (
-                <div className="mt-4">
-                  <ReceiptNote receipt={p.rift.receipt} what="Rift" light />
-                </div>
-              )}
-            </>
-          }
-        />
+        <div className="min-[1024px]:col-span-4">
+          <ActDock
+            cta="Route, watch, alert"
+            summary={
+              <>
+                <span className="block t-caption text-ink-3">Kept before cash-out</span>
+                <Kept costs={k} depthUsd={v.depthDownUsd} estimated={v.estimated} className="t-h3" />
+              </>
+            }
+          >
+            <ActPanel
+              initial={initial}
+              firstLabel="Route"
+              first={
+                <RouteTab
+                  steps={steps}
+                  solPriceUsd={p.solPriceUsd}
+                  outputMint={coin === 'solana' ? null : mint}
+                  outputSymbol={sym}
+                  storageKey={`${coin}:${p.fiat}:${v.exchangeId}`}
+                  blocked={blocked ?? (coin === 'solana' ? 'You already hold SOL: start with step 2.' : null)}
+                />
+              }
+              watch={{
+                key: `exchange:${coin}:${p.fiat}:${v.exchangeId}`,
+                label: `${v.name}, ${p.fiat}`,
+                href,
+              }}
+              alerts={{
+                name,
+                href,
+                choices: [
+                  {
+                    kind: 'gap_above',
+                    label: 'The gap passes',
+                    unit: 'pct',
+                    start: Math.max(0.01, Math.round((v.rawPremium + 0.01) * 1000) / 1000),
+                  },
+                  {
+                    kind: 'net_above',
+                    label: 'Kept passes',
+                    unit: 'usd',
+                    start: Math.max(10, Math.ceil((k.net + 10) / 5) * 5),
+                  },
+                  { kind: 'rift_closes', label: 'The rift closes' },
+                ],
+                source: `/api/street-rate/${lower}/exchanges/${v.exchangeId}?coin=${coin}`,
+                base: v.rawPremium,
+              }}
+              footer={
+                <>
+                  <p className="note">
+                    <Icon name="info" size={14} />
+                    {CAUTION}
+                  </p>
+                  {p.rift?.receipt && (
+                    <div className="mt-3">
+                      <ReceiptChip
+                        id={p.rift.receipt.id}
+                        verdict={vd.get(p.rift.receipt.id)}
+                        cluster={p.rift.receipt.cluster}
+                      />
+                    </div>
+                  )}
+                </>
+              }
+            />
+          </ActDock>
+        </div>
       </div>
     </Shell>
   );

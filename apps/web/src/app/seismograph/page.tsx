@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Band } from '@/components/Band';
 import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
-import { homeVitals } from '@/lib/vitals';
 import { getDb } from '@/server/db';
 import { band, recentBursts, vitals } from '@/server/queries';
 
@@ -31,7 +30,7 @@ export default async function SeismographPage({
     vitals(db, now),
   ]);
   return (
-    <Shell section="seismograph" vitals={homeVitals(v)}>
+    <Shell>
       <h1 className="page-title">Launch seismograph</h1>
       <p className="mt-2 max-w-[660px] text-[15px] text-ink-2">
         Every Pump.fun launch on Solana, in 10-second bins. A burst is many tokens named after the same joke,

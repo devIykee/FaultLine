@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActPanel } from '@/components/ActPanel';
-import { Breadcrumb } from '@/components/Journey';
+import { Breadcrumb } from '@/components/Header';
 import { LineChart } from '@/components/LineChart';
 import { ReceiptNote } from '@/components/ReceiptNote';
 import { ScoringBox } from '@/components/ScoringBox';
@@ -48,31 +48,10 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
     ? `Trading on the ${dexName(market.dex)} bonding curve.`
     : `Trading on ${dexName(market.dex)}.`;
   return (
-    <Shell
-      section="seismograph"
-      vitals={[
-        {
-          label: 'Since spotted',
-          value: market.change == null ? '—' : formatPct(market.change, { sign: true, digits: 0 }),
-        },
-        { label: 'Price', value: price == null ? '—' : formatPrice(price) },
-        { label: 'Liquidity', value: market.reserveUsd == null ? '—' : formatCompactUsd(market.reserveUsd) },
-        { label: 'Holders', value: token?.holders == null ? '—' : formatInt(token.holders) },
-      ]}
-      journey={{
-        current: [4, 5],
-        links: {
-          1: '/',
-          2: `/seismograph/${burst.id}`,
-          3: `/seismograph/${burst.id}#connect`,
-          4: '#evaluate',
-          5: '#act',
-        },
-      }}
-    >
+    <Shell>
       <Breadcrumb
         items={[
-          { label: 'Signals', href: '/seismograph' },
+          { label: 'Seismograph', href: '/seismograph' },
           { label: burst.label, href: `/seismograph/${burst.id}` },
           { label: `${sym} market` },
         ]}
@@ -322,8 +301,10 @@ export default async function MarketPage({ params }: { params: Promise<{ burstId
           }
           watch={{ key: `market:${pool}`, label: `${sym} market`, href }}
           alerts={{
+            name: `${sym} market`,
+            href,
             choices: [
-              { kind: 'price_move', label: 'The price moves 20% either way' },
+              { kind: 'price_move', label: 'The price moves either way by', unit: 'pct', start: 0.2 },
               { kind: 'graduates', label: 'The token graduates' },
               { kind: 'theme_trends', label: 'The theme trends on GeckoTerminal' },
             ],

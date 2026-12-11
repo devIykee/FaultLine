@@ -1,81 +1,105 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useWatchlist } from '@/lib/watchlist';
-import { MorphText } from './Tray';
+import { useToast } from './Chrome';
+import { Icon } from './ui';
 
-/** "Watch" on home cards and "Watch this burst/rift" on signal pages. */
+type Item = { key: string; label: string; href: string };
+
+function useWatch(item: Item) {
+  const { has, toggle } = useWatchlist();
+  const toast = useToast();
+  const on = has(item.key);
+  const flip = () => {
+    const added = toggle(item);
+    toast(added ? `Watching ${item.label}` : `Removed ${item.label} from your watchlist`, () => toggle(item));
+    return added;
+  };
+  return { on, flip };
+}
+
+/** "Watch" as a text button. */
 export function WatchButton({
   item,
   label = 'Watch',
-  className = 'btn btn-ghost',
-  icon = false,
+  className = 'btn btn-outline',
 }: {
-  item: { key: string; label: string; href: string };
+  item: Item;
   label?: string;
   className?: string;
   icon?: boolean;
 }) {
-  const { has, toggle } = useWatchlist();
-  const on = has(item.key);
-  const text = on ? 'Watching' : label;
+  const { on, flip } = useWatch(item);
   return (
-    <button
-      type="button"
-      className={className}
-      aria-pressed={on}
-      onClick={() => toggle(item)}
-      aria-label={icon ? (on ? `Stop watching ${item.label}` : `${label}: ${item.label}`) : undefined}
-    >
-      {icon ? <EyeIcon on={on} /> : text}
-      {icon ? <span className="sr-only">{text}</span> : null}
+    <button type="button" className={className} aria-pressed={on} onClick={flip}>
+      <StarIcon on={on} />
+      {on ? 'Watching' : label}
     </button>
   );
 }
 
-function EyeIcon({ on }: { on: boolean }) {
+/** The star in rows: fills with a short pop when added. */
+export function WatchStar({ item }: { item: Item }) {
+  const { on, flip } = useWatch(item);
+  const [pop, setPop] = useState(0);
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+    <button
+      type="button"
+      className="icon-btn"
+      aria-pressed={on}
+      aria-label={on ? `Stop watching ${item.label}` : `Watch ${item.label}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        flip();
+        setPop((p) => p + 1);
+      }}
+    >
+      <span key={pop} className={pop ? 'star-pop inline-flex' : 'inline-flex'}>
+        <StarIcon on={on} />
+      </span>
+    </button>
+  );
+}
+
+function StarIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       <path
-        d="M1.5 9S4.2 3.8 9 3.8 16.5 9 16.5 9 13.8 14.2 9 14.2 1.5 9 1.5 9Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        fill={on ? 'rgba(17,17,17,.08)' : 'none'}
-      />
-      <circle
-        cx="9"
-        cy="9"
-        r="2.3"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        fill={on ? 'currentColor' : 'none'}
+        d="m8 2 1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5L8 2Z"
+        fill={on ? 'var(--accent)' : 'none'}
+        stroke={on ? 'var(--accent)' : 'currentColor'}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-/** The Watch tab in "What you can do". */
-export function WatchPanel({ item }: { item: { key: string; label: string; href: string } }) {
-  const { has, toggle } = useWatchlist();
-  const [msg, setMsg] = useState('');
-  const on = has(item.key);
+/** The Watch tab in the action panel: what it does, and where the list lives. */
+export function WatchPanel({ item }: { item: Item }) {
+  const { on, flip } = useWatch(item);
   return (
     <div>
-      <p className="text-[13.5px] text-ink-2">
-        Keep {item.label} at the top of “Worth a look” on the home page.
+      <p className="t-small text-ink-2">
+        Add {item.label} to your watchlist. Watched signals sit at the top of Today, and the list lives on the{' '}
+        <Link className="link" href="/watchlist">
+          Watchlist
+        </Link>{' '}
+        page, in this browser only.
       </p>
       <button
         type="button"
-        className={`btn mt-4 h-11 w-full ${on ? 'btn-ghost' : 'btn-dark'}`}
-        onClick={() => {
-          const added = toggle(item);
-          setMsg(added ? 'Added. Your watchlist lives in this browser.' : 'Removed from your watchlist.');
-        }}
+        className={`btn mt-4 w-full ${on ? 'btn-outline' : 'btn-primary'}`}
+        onClick={flip}
       >
-        <MorphText text={on ? 'Remove from watchlist' : 'Add to watchlist'} />
+        <StarIcon on={on} />
+        {on ? 'Remove from watchlist' : `Add ${item.label} to your watchlist`}
       </button>
-      <p className="mt-3 min-h-[20px] text-[13px] text-ink-2" role="status">
-        {msg && <MorphText text={msg} />}
-      </p>
     </div>
   );
+}
+
+export function WatchIcon() {
+  return <Icon name="star" />;
 }

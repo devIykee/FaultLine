@@ -19,6 +19,7 @@ Last updated: 11 Dec 2026 (Lagos time).
 ## Changes from the brief
 
 - The look is direction C (`design/direction-c/`), which replaced direction B on Iyke's request: Benji Taylor's "Family Values" and the Trackline dashboard as references. No pills, flat off-white canvas, hairline white cards, medium-weight Satoshi, and trays with in-place motion for short steps (swap review, alert set, results). The Satoshi licence does not allow the font files in a repository, so `pnpm fonts:fetch` downloads them into the gitignored `apps/web/public/fonts/` (the Railway build runs it).
+- **3D globe (Street Rate and Today) is built on three.js core, not react-globe.gl.** Measured: react-globe.gl gzips to about 594 KB, because three-globe and three-render-objects pull in `three/webgpu` and `three/tsl`. With webgpu stubbed it was still 334 KB. The brief's budget is 250 KB. The custom build is 137 KB gzipped (three 84 KB + globe 53 KB). It uses H3 resolution-3 hex land, precomputed by `pnpm --filter web gen:globe` into `src/globe/cells.json`. It is loaded only when the box is on screen, the page is idle and the device passes the capability check. Its own camera lets plain wheel and vertical swipes scroll the page.
 - Jupiter `/execute` is called once with no re-send (see API-NOTES question 5).
 
 ## Phase notes
@@ -83,8 +84,8 @@ Last updated: 11 Dec 2026 (Lagos time).
 
 ## B19 definition of done
 
-- [x] 1. `pnpm check` exits 0 (11 Dec, after the redesign: biome 147 files, `tsc -b`, 69 Vitest tests in 7 files, `next build`, `scan:bundle: clean`, `scan:secrets: clean`)
-- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec, after the redesign: 10 passed, 38.1 s)
+- [x] 1. `pnpm check` exits 0 (11 Dec, after the redesign: biome 171 files, `tsc -b`, 78 Vitest tests in 8 files, `next build`, `scan:bundle: clean`, `scan:secrets: clean`)
+- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec, after the globe: 22 passed, 2.2 min; screenshots at 1440 and 390 in light and dark)
 - [ ] 3. `pnpm worker:smoke` ran 10 minutes against the live APIs. Not run here (the keys live only in Railway); the deployed worker has run against the live APIs since 11 Dec (health above, 585 REST calls and 790 WebSocket messages on 11 Dec by 07:48 UTC) and devnet receipts confirm. To-do 4.
 - [x] 4. B0 open questions answered in `docs/API-NOTES.md`
 - [ ] 5. Pages exist and work on live data and in fixture mode. Every page answers 200 on the live site; rift and receipt pages show live data. A live burst has not been published yet (the theme baseline needs hours), so the burst and token market pages are checked in fixture mode only.
@@ -96,6 +97,8 @@ Last updated: 11 Dec 2026 (Lagos time).
 - [x] 11. P1 items done: the Alert tab, route step 2, Blinks for bursts and share images (Phase 4). Not verified: the Blinks Inspector run, which needs a live burst (to-do 8)
 
 ## Known gaps
+- UX rebuild: Today, Street Rate list, country and exchange pages, Watchlist and Alerts are rebuilt. The Seismograph and burst pages, receipt (auto-verify), track record, about, 404 and error pages, the wallet modal, the empty, loading and error states pass, and the copy pass are not done yet.
+- Globe: frame rate measured only in headless SwiftShader (about 39 fps, CPU rendering); no MacBook Air or Pixel 6a numbers. The coin-switch crossfade is untested, because the fixtures hold Tether data only. Lighthouse mobile on Today (3 runs each, container): Perf 88–90 with the globe vs 90–91 without; LCP 3.33–3.38 s vs 3.28–3.34 s; TBT 177–231 ms vs 139–167 ms; CLS 0; first-load JS 204 KB in both.
 - `pnpm worker:smoke` has not run (to-do 4); a real wallet swap is untested (to-do 6).
 - No live burst yet, so the burst journey is proven in fixture mode only.
 - Street Rate fees are defaults where `exchange-fees.ts` has no figure.

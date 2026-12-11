@@ -132,3 +132,14 @@ export async function verifyMany(list: ReceiptRef[], budgetMs = 4000): Promise<M
       });
   return out;
 }
+
+/** Receipts by id with what the verifier needs, then their verdicts within a time budget. */
+export async function verdicts(
+  db: import('@faultline/db').Db,
+  ids: string[],
+  budgetMs = 2500,
+): Promise<Map<string, VerifyOutcome>> {
+  if (!ids.length) return new Map();
+  const { receiptRefs } = await import('./queries');
+  return verifyMany(await receiptRefs(db, ids), budgetMs);
+}

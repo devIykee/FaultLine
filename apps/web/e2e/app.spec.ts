@@ -15,9 +15,9 @@ let urls: Urls;
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    if (m.type() === 'error') errors.push(`${new URL(page.url()).pathname}: ${m.text()}`);
   });
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('pageerror', (e) => errors.push(`${new URL(page.url()).pathname}: ${String(e)}`));
   return errors;
 }
 
@@ -37,12 +37,15 @@ async function discover(browser: Browser): Promise<Urls> {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto('/');
   const burst = await hrefOf(page, /^See the burst$/);
-  const rift = await hrefOf(page, /^See the rift$/);
-  const receipt = await hrefOf(page, /^Recorded on Solana/);
+  const rift = (await page
+    .locator('section[aria-labelledby="rifts"] a[href^="/street-rate/"]')
+    .first()
+    .getAttribute('href'))!;
   await page.goto(burst);
   const market = await hrefOf(page, /^Open the .+ market$/);
   await page.goto(rift);
-  const exchange = await hrefOf(page, /^Open the .+ market$/);
+  const exchange = await hrefOf(page, /^See the route$/);
+  const receipt = (await page.locator('a[href^="/receipts/"]').first().getAttribute('href'))!;
   await page.close();
   return {
     home: '/',
@@ -51,7 +54,7 @@ async function discover(browser: Browser): Promise<Urls> {
     rift,
     exchange,
     receipt,
-    others: ['/seismograph', '/street-rate', '/track-record', '/about'],
+    others: ['/seismograph', '/street-rate', '/track-record', '/about', '/watchlist', '/alerts'],
   };
 }
 
@@ -68,14 +71,6 @@ async function tabTo(page: Page, name: RegExp, role: 'link' | 'tab' = 'link'): P
     if (await target.evaluate((el) => el === document.activeElement)) return;
   }
   throw new Error(`Tab never reached ${name}`);
-}
-
-async function journeySteps(page: Page): Promise<string[]> {
-  return page
-    .locator('nav[aria-label="Your journey"] li[aria-current="step"]')
-    .evaluateAll((els) =>
-      els.map((e) => (e.textContent ?? '').replace(/:.*$/, '').replace(/^\d/, '').trim()),
-    );
 }
 
 async function walkTabs(page: Page): Promise<void> {
@@ -109,15 +104,12 @@ test('burst journey works by keyboard alone', async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  expect(await journeySteps(page)).toEqual(['Discover']);
   await tabTo(page, /^See the burst$/);
   await page.keyboard.press('Enter');
   await page.waitForURL(/\/seismograph\/[^/]+$/);
-  expect(await journeySteps(page)).toEqual(['Investigate', 'Connect']);
   await tabTo(page, /^Open the .+ market$/);
   await page.keyboard.press('Enter');
   await page.waitForURL(/\/market\//);
-  expect(await journeySteps(page)).toEqual(['Evaluate', 'Act']);
   await walkTabs(page);
   expect(errors).toEqual([]);
 });
@@ -125,47 +117,42 @@ test('burst journey works by keyboard alone', async ({ page }) => {
 test('rift journey works by keyboard alone', async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  await tabTo(page, /^See the rift$/);
+  await page.goto('/street-rate');
+  await tabTo(page, /India/);
   await page.keyboard.press('Enter');
-  await page.waitForURL(/\/street-rate\/[^/]+(\?.*)?$/);
-  expect(await journeySteps(page)).toEqual(['Investigate', 'Connect']);
-  await tabTo(page, /^Open the .+ market$/);
+  await page.waitForURL(/\/street-rate\/inr(\?.*)?$/);
+  await tabTo(page, /^See the route$/);
   await page.keyboard.press('Enter');
   await page.waitForURL(/\/exchange\//);
-  expect(await journeySteps(page)).toEqual(['Evaluate', 'Act']);
   await walkTabs(page);
   expect(errors).toEqual([]);
 });
 
-test('home cards have no trade button', async ({ page }) => {
+test('Today never leads with a Low confidence signal or a zero', async ({ page }) => {
   await page.goto('/');
-  const cards = page.getByTestId('worth-card');
-  expect(await cards.count()).toBeGreaterThan(0);
-  await expect(cards.getByRole('button', { name: /trade|swap|buy|sell/i })).toHaveCount(0);
-  await expect(cards.getByRole('link', { name: /trade|swap|buy|sell/i })).toHaveCount(0);
+  await expect(page.locator('h1')).not.toHaveText(/^(0|No) /);
+  const hero = page.locator('section[aria-labelledby="hero"]');
+  if (await hero.count()) await expect(hero.locator('.badge-low')).toHaveCount(0);
 });
 
-test('"Add to watchlist" survives a reload and the watched item shows first in Worth a look', async ({
-  page,
-}) => {
+test('a watched market survives a reload and shows on the Watchlist', async ({ page }) => {
   await page.goto(urls.market);
   await page.getByRole('tab', { name: 'Watch' }).click();
-  await page.getByRole('button', { name: 'Add to watchlist' }).click();
+  await page.getByRole('button', { name: /^Add .+ to your watchlist$/ }).click();
   await page.reload();
   await page.getByRole('tab', { name: 'Watch' }).click();
   await expect(page.getByRole('button', { name: 'Remove from watchlist' })).toBeVisible();
-  // The market belongs to the burst at urls.burst, so that burst's card is pinned first.
-  await page.goto('/');
-  const first = page.getByTestId('worth-card').first();
-  await expect(first.getByRole('link', { name: /^See the burst$/ })).toHaveAttribute('href', urls.burst);
-  await expect(first).toContainText('Watching');
+  await page.goto('/watchlist');
+  await expect(page.getByRole('link', { name: / market$/ })).toHaveAttribute(
+    'href',
+    new RegExp(urls.market.split('?')[0]!),
+  );
 });
 
 test('reduced motion shows the trace with no animation', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  await page.goto('/');
+  await page.goto('/seismograph');
   const trace = page.locator('.trace-in').first();
   await expect(trace).toBeVisible();
   expect(await trace.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
@@ -185,32 +172,36 @@ for (const width of [390, 360]) {
   });
 }
 
-test('screenshots at 1440 and 390', async ({ browser }) => {
+test('screenshots at 1440 and 390, light and dark', async ({ browser }) => {
   mkdirSync(SCREENS, { recursive: true });
   const pages = {
-    home: urls.home,
+    today: urls.home,
+    'street-rate': '/street-rate',
     burst: urls.burst,
     market: urls.market,
     rift: urls.rift,
     exchange: urls.exchange,
   };
-  for (const [w, h] of [
-    [1440, 900],
-    [390, 844],
-  ] as const) {
-    const ctx = await browser.newContext({
-      viewport: { width: w, height: h },
-      deviceScaleFactor: 2,
-      reducedMotion: 'reduce',
-    });
-    const page = await ctx.newPage();
-    for (const [name, url] of Object.entries(pages)) {
-      await page.goto(url);
-      await settle(page);
-      await page.screenshot({ path: join(SCREENS, `${name}-${w}.png`), fullPage: true });
+  for (const colorScheme of ['light', 'dark'] as const)
+    for (const [w, h] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      // The globe is part of the look, so these run with motion on and wait for it.
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        deviceScaleFactor: 2,
+        colorScheme,
+      });
+      const page = await ctx.newPage();
+      for (const [name, url] of Object.entries(pages)) {
+        await page.goto(url);
+        await settle(page);
+        if (name === 'street-rate' || name === 'today') await page.waitForTimeout(4000);
+        await page.screenshot({ path: join(SCREENS, `${name}-${w}-${colorScheme}.png`), fullPage: true });
+      }
+      await ctx.close();
     }
-    await ctx.close();
-  }
 });
 
 test('Blink: actions.json, the burst Action and its share images answer with the CORS headers', async ({

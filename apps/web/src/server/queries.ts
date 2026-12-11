@@ -7,6 +7,7 @@ import {
   computePremium,
   costsOn,
   exchangeFees,
+  feesEstimated,
   formatDuration,
   formatInt,
   formatPct,
@@ -609,7 +610,7 @@ export async function streetRate(
       depthUsd,
       bestExchangeId: best,
       bestExchangeName: str(x.best_exchange_name) ?? best,
-      estimated: best ? exchangeFees[best] == null : true,
+      estimated: feesEstimated(best),
       venues: num(x.venues),
       volumeUsd: num(x.volume_usd),
       takenAt,
@@ -717,7 +718,7 @@ async function latestVenues(
     costs,
     tradeUrl: names.get(tk.exchangeId)?.url ?? null,
     excluded,
-    estimated: exchangeFees[tk.exchangeId] == null,
+    estimated: feesEstimated(tk.exchangeId),
   });
   const venues = (p?.perVenue ?? []).map((v) => row(v.ticker, v.rawPremium, v.costs, null));
   const excludedList = p
@@ -1296,4 +1297,90 @@ export async function briefing(db: Db, now = Date.now()) {
   const biggest = [...bursts].sort((a, b) => b.magnitude - a.magnitude)[0] ?? null;
   const widest = sr.rows.filter((r) => r.rift).sort((a, b) => b.rawPremium - a.rawPremium)[0] ?? null;
   return { v, burstsHour: bursts.length, biggest, widest, riftsOpen: sr.rows.filter((r) => r.rift).length };
+}
+
+/** When the newest data landed: a launch bin, a Street Rate snapshot or a worker heartbeat. */
+export async function dataAge(db: Db) {
+  const [x] = await rows<Row>(
+    db,
+    sql`select (select max(bin_start) from launch_bins where total > 0) as bin,
+      (select max(taken_at) from premium_snapshots) as snap,
+      (select max(beat_at) from heartbeats) as beat`,
+  );
+  const bin = x?.bin ? ms(x.bin) : null;
+  const snap = x?.snap ? ms(x.snap) : null;
+  const beat = x?.beat ? ms(x.beat) : null;
+  const updatedAt = Math.max(bin ?? 0, snap ?? 0) || null;
+  return { updatedAt, launchesAt: bin, streetRateAt: snap, workerAt: beat };
+}
+
+/** What the shared verifier needs for each receipt id. */
+export async function receiptRefs(db: Db, ids: string[]) {
+  const clean = ids.map((i) => i.replace(/[^0-9a-f-]/gi, '')).filter(Boolean);
+  if (!clean.length) return [];
+  const r = await rows<Row>(
+    db,
+    sql`select r.id, r.kind, r.ref_id, r.cluster, r.signature, r.status, coalesce(rf.payload, b.payload) as payload
+        from receipts r
+        left join rifts rf on r.kind = 'rift' and rf.id::text = r.ref_id
+        left join bursts b on r.kind = 'burst' and b.id::text = r.ref_id
+        where r.id in ${sql.raw(`(${clean.map((i) => `'${i}'`).join(',')})`)}`,
+  );
+  return r.map((x) => ({
+    id: String(x.id),
+    kind: String(x.kind),
+    refId: String(x.ref_id),
+    cluster: String(x.cluster),
+    signature: str(x.signature),
+    status: String(x.status),
+    payload: json<unknown>(x.payload),
+  }));
+}
+
+// ---------------------------------------------------------------- themes now (Today)
+
+export type ThemeStage = 'Forming' | 'Burst' | 'Cooling';
+export interface ThemeNow {
+  themeId: string;
+  label: string;
+  last10: number;
+  stage: ThemeStage;
+  burstId: string | null;
+  magnitude: number | null;
+}
+
+/**
+ * The three busiest themes over the last 10 minutes. Burst while a burst is open, Cooling within an
+ * hour of one ending, Forming otherwise.
+ */
+export async function themesNow(db: Db, now = Date.now(), limit = 3): Promise<ThemeNow[]> {
+  const r = await rows<Row>(
+    db,
+    sql`select l.theme_id, t.label, count(*) as c,
+          (select b.id from bursts b where b.theme_id = l.theme_id order by b.detected_at desc limit 1) as burst_id,
+          (select b.magnitude from bursts b where b.theme_id = l.theme_id order by b.detected_at desc limit 1) as mag,
+          (select b.ended_at from bursts b where b.theme_id = l.theme_id order by b.detected_at desc limit 1) as ended,
+          (select b.detected_at from bursts b where b.theme_id = l.theme_id order by b.detected_at desc limit 1) as detected
+        from launches l join themes t on t.id = l.theme_id
+        where l.created_at >= ${new Date(now - 10 * MIN)} and l.theme_id is not null
+        group by l.theme_id, t.label order by c desc limit ${limit}`,
+  );
+  return r.map((x) => {
+    const detected = x.detected ? ms(x.detected) : null;
+    const ended = x.ended ? ms(x.ended) : null;
+    const stage: ThemeStage =
+      detected != null && ended == null && detected > now - 6 * HOUR
+        ? 'Burst'
+        : ended != null && ended > now - HOUR
+          ? 'Cooling'
+          : 'Forming';
+    return {
+      themeId: String(x.theme_id),
+      label: String(x.label),
+      last10: num(x.c),
+      stage,
+      burstId: stage === 'Forming' ? null : str(x.burst_id),
+      magnitude: stage === 'Forming' ? null : fnum(x.mag),
+    };
+  });
 }

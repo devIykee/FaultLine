@@ -1,19 +1,23 @@
-import { formatDuration, formatInt, formatPct, formatPrice, formatUsd } from '@faultline/core/format';
+import { formatDuration, formatPct } from '@faultline/core/format';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CoinSwitch } from '@/components/CoinSwitch';
-import { Breadcrumb } from '@/components/Journey';
-import { LineChart } from '@/components/LineChart';
-import { ReceiptNote } from '@/components/ReceiptNote';
+import { Breadcrumb } from '@/components/Header';
+import { Kept } from '@/components/Money';
+import { PremiumChart } from '@/components/PremiumChart';
+import { ReceiptChip } from '@/components/ReceiptChip';
 import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
+import { ConfidenceBadge, Icon, PremiumValue, plural, Term } from '@/components/ui';
+import { VenueTable } from '@/components/VenueTable';
 import { WatchButton } from '@/components/Watch';
 import { CAUTION, PERSISTENT, WhyGap } from '@/components/WhyGap';
-import { coinSymbol, currency } from '@/lib/currencies';
+import { coinSymbol, currency, flag } from '@/lib/currencies';
 import { coinParam } from '@/lib/params';
 import { getDb } from '@/server/db';
-import { riftPage } from '@/server/queries';
+import { RANGES, type Range, riftPage } from '@/server/queries';
+import { verdicts } from '@/server/verify';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +26,8 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+const rangeParam = (v: unknown): Range => (v === '7d' || v === '30d' ? v : '24h');
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { fiat } = await params;
   const coin = coinParam((await searchParams).coin);
@@ -29,285 +35,277 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!p) return {};
   const og = `/api/og/rift/${p.fiat.toLowerCase()}${coin === 'tether' ? '' : `?coin=${coin}`}`;
   return {
-    title: `${currency(p.fiat).country} ${formatPct(p.rawPremium, { sign: true, digits: 1 })}`,
+    title: `${currency(p.fiat).country} ${coinSymbol(coin)} ${formatPct(p.rawPremium, { sign: true, digits: 1 })}`,
     description: `What ${coinSymbol(coin)} costs in ${currency(p.fiat).plural} against the global price.`,
     openGraph: { images: [{ url: og, width: 1200, height: 630 }] },
     twitter: { card: 'summary_large_image', images: [og] },
   };
 }
 
-export default async function RiftPage({ params, searchParams }: Props) {
+export default async function CountryPage({ params, searchParams }: Props) {
   const { fiat } = await params;
-  const coin = coinParam((await searchParams).coin);
+  const sp = await searchParams;
+  const coin = coinParam(sp.coin);
+  const range = rangeParam(sp.range);
   const now = Date.now();
-  const p = await riftPage(await getDb(), fiat, coin);
+  const db = await getDb();
+  const p = await riftPage(db, fiat, coin, range);
   if (!p) notFound();
   const c = currency(p.fiat);
   const sym = coinSymbol(coin);
   const q = coin === 'tether' ? '' : `?coin=${coin}`;
+  const lower = p.fiat.toLowerCase();
   const best = p.venues[0] ?? null;
   const open = p.rift && !p.rift.closedAt ? p.rift : null;
-  const pct = formatPct(Math.abs(p.rawPremium), { sign: false, digits: 1 });
-  const days = open ? Math.max(1, Math.floor((now - open.openedAt) / 86_400_000)) : 0;
-  const summary = open?.persistent
-    ? `${sym} has cost about ${pct} more in ${c.plural} for ${days} ${days === 1 ? 'day' : 'days'}. A gap that lasts usually means money can't move freely, so read it as currency stress, not a trade.`
-    : p.rawPremium >= 0
-      ? `${sym} costs ${pct} more in ${c.plural} than the global price.${best ? ` After costs, $1,000 nets about ${formatUsd(best.costs.net, { digits: 2 })} at the best exchange.` : ''}`
-      : `${sym} costs ${pct} less in ${c.plural} than the global price. Faultline routes premiums only, so there's no route for a discount yet.`;
-  const reaction =
-    open && p.openPremium != null
-      ? `Since the rift opened at ${'{t}'}, the gap has ${Math.abs(p.rawPremium - p.openPremium) < 0.001 ? 'held at' : p.rawPremium > p.openPremium ? `widened from ${formatPct(p.openPremium, { sign: false, digits: 1 })} to` : `narrowed from ${formatPct(p.openPremium, { sign: false, digits: 1 })} to`} ${formatPct(p.rawPremium, { sign: false, digits: 1 })}.`
-      : null;
-  const [rBefore, rAfter] = reaction ? reaction.split('{t}') : ['', ''];
-  const costPct = best ? best.costs.total / best.costs.size : null;
-  const vals = p.series.map((s) => s.premium);
-  const vmax = Math.max(0.01, ...vals, costPct ?? 0);
-  const vmin = Math.min(0, ...vals);
-  const pts = p.series.map((s) => ({ t: s.t, v: s.premium }));
-  const exHref = best ? `/street-rate/${p.fiat.toLowerCase()}/exchange/${best.exchangeId}${q}` : null;
+  const vd = p.rift?.receipt ? await verdicts(db, [p.rift.receipt.id]) : new Map();
+  const exBase = `/street-rate/${lower}/exchange/`;
+  const exHref = best ? `${exBase}${best.exchangeId}${q}` : null;
   const routable = coin !== 'bitcoin' && p.rawPremium > 0;
+  const costPct = best ? best.costs.total / best.costs.size : null;
+  const R = RANGES[range];
+  const rangeHref = (r: Range) =>
+    `/street-rate/${lower}?${new URLSearchParams({ ...(coin !== 'tether' ? { coin } : {}), ...(r !== '24h' ? { range: r } : {}) }).toString()}`;
+  const status = open
+    ? open.persistent
+      ? 'Lasting rift'
+      : 'Rift open'
+    : p.rift?.closedAt
+      ? 'Rift closed'
+      : p.rawPremium >= 0
+        ? 'No rift open'
+        : 'Discount';
+  const summary = `${sym} premium in ${c.country} at the best usable exchange over the last ${R.label}, from ${formatPct(Math.min(...p.series.map((s) => s.premium), 0), { sign: true, digits: 1 })} to ${formatPct(Math.max(...p.series.map((s) => s.premium), 0), { sign: true, digits: 1 })}; ${formatPct(p.rawPremium, { sign: true, digits: 1 })} now${costPct != null ? `, against costs of ${formatPct(costPct, { sign: false, digits: 1 })}` : ''}.`;
 
   return (
-    <Shell
-      section="street-rate"
-      vitals={[
-        { label: 'Premium', value: formatPct(p.rawPremium, { sign: true, digits: 1 }) },
-        { label: 'Net on $1,000', value: best ? formatUsd(best.costs.net, { sign: true, digits: 2 }) : '—' },
-        { label: 'Open for', value: open ? formatDuration(now - open.openedAt) : 'Not open' },
-        { label: 'Exchanges', value: formatInt(p.venues.length) },
-      ]}
-      journey={{
-        current: [2, 3],
-        links: { 1: '/', 2: '#investigate', 3: '#connect', ...(exHref ? { 4: exHref } : {}) },
-      }}
-    >
-      <Breadcrumb
-        items={[{ label: 'Signals', href: `/street-rate${q}` }, { label: `${c.country}, ${sym}` }]}
-      />
-      <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section id="investigate" className="card overflow-hidden px-[22px] pt-6" aria-labelledby="t">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="kind">
-                <span className={`pill ${p.rawPremium >= 0 ? 'pill-coral' : 'pill-blue'}`}>
-                  <span className={`dot ${p.rawPremium >= 0 ? 'bg-coral' : 'bg-blue'}`} />
-                  {open
-                    ? open.persistent
-                      ? 'Lasting rift'
-                      : 'Price rift'
-                    : p.rawPremium >= 0
-                      ? 'Price gap'
-                      : 'Discount'}
-                </span>
-                {open ? (
-                  <>
-                    open for {formatDuration(now - open.openedAt)}, since{' '}
-                    <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'datetime' : 'clock'} />
-                  </>
-                ) : (
-                  'no rift open'
-                )}
-              </p>
-              <CoinSwitch coin={coin} base={`/street-rate/${p.fiat.toLowerCase()}`} />
+    <Shell>
+      <Breadcrumb items={[{ label: 'Street Rate', href: `/street-rate${q}` }, { label: c.country }]} />
+      <div className="grid grid-cols-1 items-start gap-4 min-[1024px]:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 min-[1024px]:col-span-8">
+          <section className="card card-pad" aria-labelledby="t">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 id="t" className="page-title flex items-center gap-3">
+                <span aria-hidden="true">{flag(p.fiat)}</span>
+                {c.country}
+              </h1>
+              <CoinSwitch coin={coin} base={`/street-rate/${lower}`} />
             </div>
-            <div className="mt-4 grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-4">
               <div>
-                <h1 id="t" className="page-title">
-                  {c.country}
-                </h1>
-                <p className="mt-3 max-w-[540px] text-[15px] text-ink-2">{summary}</p>
-              </div>
-              <div>
-                <b className="num big72">{formatPct(p.rawPremium, { sign: true, digits: 1 })}</b>
-                <p className="mt-2 text-[12.5px] text-ink-3">
-                  Middle of {p.venues.length} {p.venues.length === 1 ? 'exchange' : 'exchanges'}, before costs
+                <p className="t-label text-ink-3">
+                  <Term k="premium">Premium</Term> at {best?.name ?? 'the best exchange'}
                 </p>
+                <PremiumValue p={p.rawPremium} className="t-display block" />
               </div>
+              {routable && best && (
+                <div>
+                  <p className="t-label text-ink-3">
+                    <Term k="kept">Kept</Term> before cash-out
+                  </p>
+                  <Kept
+                    costs={best.costs}
+                    depthUsd={best.depthDownUsd}
+                    estimated={best.estimated}
+                    className="block text-[32px] leading-[40px] font-medium"
+                  />
+                </div>
+              )}
             </div>
-            {open?.persistent && <p className="callout mt-5">{PERSISTENT}</p>}
-            <div className="statrow -mx-[22px] mt-6">
-              <div>
-                <span>Global price</span>
-                <b>{formatPrice(p.globalUsd)}</b>
+            <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 t-label">
+              <div className="flex items-center gap-2">
+                <dt className="sr-only">Confidence</dt>
+                <dd>
+                  <ConfidenceBadge c={p.confidence} showReason />
+                </dd>
               </div>
-              <div>
-                <span>Price in {c.plural}, in dollars</span>
-                <b>{formatPrice(p.localUsd)}</b>
-              </div>
-              <div>
-                <span>Opened</span>
-                <b>
-                  {open ? (
-                    <Time ms={open.openedAt} mode={now - open.openedAt > 86_400_000 ? 'date' : 'clock'} />
-                  ) : (
-                    '—'
+              <div className="flex items-center gap-1.5 text-ink-2">
+                <dt className="text-ink-3">Status</dt>
+                <dd>
+                  {status}
+                  {open && (
+                    <>
+                      {' '}
+                      for {formatDuration(now - open.openedAt)}, since{' '}
+                      <Time ms={open.openedAt} mode="clock" />
+                    </>
                   )}
-                </b>
+                  {!open && p.rift?.closedAt && (
+                    <>
+                      {' '}
+                      <Time ms={p.rift.closedAt} mode="ago" />
+                    </>
+                  )}
+                </dd>
               </div>
-              <div>
-                <span>Exchanges quoting {p.fiat}</span>
-                <b>{formatInt(p.venues.length)}</b>
-              </div>
-            </div>
-            <div className="-mx-[22px] border-t border-rule px-[22px] py-5">
-              <h2 className="h2">Premium, last 24 hours</h2>
-              <p className="sub mb-3">
-                The middle exchange price against the global price, every five minutes.
+              {p.venues.length > 1 && (
+                <div className="flex items-center gap-1.5 text-ink-2">
+                  <dt className="text-ink-3">Median of {p.venues.length}</dt>
+                  <dd>{formatPct(p.medianPremium, { sign: true, digits: 1 })}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="mt-4 t-caption text-ink-3">
+              {plural(p.venues.length, 'usable exchange')}
+              {p.excluded.length ? `, ${p.excluded.length} excluded` : ''}. Reference rate 1 USD ={' '}
+              {p.fxRef
+                ? `${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}`
+                : 'not reported'}{' '}
+              from CoinGecko. Prices <Time ms={p.takenAt} mode="ago" />.
+            </p>
+            {open?.persistent && (
+              <p className="note mt-4">
+                <Icon name="info" size={14} />
+                {PERSISTENT}
               </p>
-              <LineChart
-                points={pts}
-                height={240}
-                color="#E5603A"
-                area="rgba(229,96,58,.08)"
-                zero
-                compare={
-                  costPct != null ? { value: costPct, label: 'Costs at the best exchange' } : undefined
-                }
-                tag={`${formatPct(p.rawPremium, { sign: true, digits: 1 })} now`}
-                marker={
-                  open && open.openedAt > (pts[0]?.t ?? 0)
-                    ? {
-                        t: open.openedAt,
-                        label: (
-                          <>
-                            Opened <Time ms={open.openedAt} />
-                          </>
-                        ),
-                      }
-                    : undefined
-                }
-                yTicks={[
-                  { v: vmin, label: formatPct(vmin, { sign: true, digits: 1 }) },
-                  { v: vmax, label: formatPct(vmax, { sign: true, digits: 1 }) },
-                ]}
-                xLabels={
-                  pts.length
-                    ? [
-                        { t: pts[0]!.t, label: <Time ms={pts[0]!.t} /> },
-                        { t: pts.at(-1)!.t, label: 'Now' },
-                      ]
-                    : []
-                }
-                ariaLabel={`${sym} premium in ${c.plural} over the last 24 hours, with the cost line at the best exchange`}
+            )}
+          </section>
+
+          <section className="card card-pad" aria-labelledby="ch">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="ch" className="h2">
+                  Premium,{' '}
+                  {p.collectingSince ? (
+                    <>
+                      since <Time ms={p.collectingSince} mode={range === '24h' ? 'clock' : 'datetime'} />
+                    </>
+                  ) : (
+                    `last ${R.label}`
+                  )}
+                </h2>
+                <p className="sub">At the best usable exchange, with its cost line.</p>
+              </div>
+              <nav className="seg" aria-label="Chart range">
+                {(['24h', '7d', '30d'] as Range[]).map((r) => (
+                  <Link
+                    key={r}
+                    href={rangeHref(r)}
+                    scroll={false}
+                    aria-current={r === range ? 'page' : undefined}
+                  >
+                    {RANGES[r].label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            <div className="mt-4">
+              <PremiumChart
+                points={p.series.map((s) => ({ t: s.t, v: s.premium, costPct: s.costPct }))}
+                start={p.takenAt - R.ms}
+                end={p.takenAt}
+                costPct={costPct}
+                costLabel="Costs at the best exchange"
+                normal={p.normal}
+                collectingSince={p.collectingSince}
+                summary={summary}
+                longSpan={range !== '24h'}
               />
             </div>
           </section>
 
-          <section id="connect" className="card px-[22px] py-5" aria-labelledby="wit">
-            <h2 id="wit" className="h2">
-              Where it trades
+          <section className="card card-pad" aria-labelledby="ex">
+            <h2 id="ex" className="h2">
+              Exchanges quoting {p.fiat}
             </h2>
-            <p className="mt-1.5 max-w-[640px] text-[13.5px] text-ink-2">
-              {reaction ? (
-                <>
-                  {rBefore}
-                  <Time ms={open!.openedAt} mode={now - open!.openedAt > 86_400_000 ? 'datetime' : 'clock'} />
-                  {rAfter}{' '}
-                </>
-              ) : null}
+            <p className="sub mb-3">
               {best
-                ? `${best.name} leaves the most after costs.`
-                : 'No exchange passes the checks right now.'}
+                ? `Best of ${plural(p.venues.length, 'usable exchange')}: ${best.name}.`
+                : 'No exchange passes the quote checks right now.'}{' '}
+              Quotes with a spread over 2%, under $5,000 of <Term k="depth">depth</Term> or a last trade over
+              15 minutes old are excluded.
             </p>
-            <div className="scroll-x mt-4">
-              <table className="tbl min-w-[680px]">
-                <thead>
-                  <tr>
-                    <th>Exchange</th>
-                    <th className="r">Price in {p.fiat}</th>
-                    <th className="r">In dollars</th>
-                    <th className="r">Gap</th>
-                    <th className="r">Spread</th>
-                    <th className="r">Moves 2%</th>
-                    <th className="r">Net on $1,000</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.venues.map((v, i) => (
-                    <tr key={v.exchangeId}>
-                      <td>
-                        <Link
-                          className={`link ${i === 0 ? 'font-medium' : ''}`}
-                          href={`/street-rate/${p.fiat.toLowerCase()}/exchange/${v.exchangeId}${q}`}
-                        >
-                          {v.name}
-                        </Link>
-                        {i === 0 && <span className="pill pill-coral ml-2 !h-[22px]">Leaves the most</span>}
-                      </td>
-                      <td className="r">{v.last.toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                      <td className="r">{formatPrice(v.lastUsd)}</td>
-                      <td
-                        className={`r font-medium ${v.rawPremium >= 0 ? 'text-coral-ink' : 'text-blue-ink'}`}
-                      >
-                        {formatPct(v.rawPremium, { sign: true, digits: 1 })}
-                      </td>
-                      <td className="r text-ink-2">
-                        {v.spreadPct == null ? '—' : formatPct(v.spreadPct / 100, { sign: false, digits: 2 })}
-                      </td>
-                      <td className="r text-ink-2">
-                        {v.depthDownUsd == null ? '—' : formatUsd(v.depthDownUsd, { digits: 0 })}
-                      </td>
-                      <td className="r font-medium">{formatUsd(v.costs.net, { sign: true, digits: 2 })}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="source">
-              {c.plural.charAt(0).toUpperCase() + c.plural.slice(1)} converted
-              {p.fxRef
-                ? ` at CoinGecko's reference rate, 1 USD = ${p.fxRef.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${p.fiat}`
-                : ' by CoinGecko'}
-              . Exchange prices from CoinGecko tickers, <Time ms={p.takenAt} />.
-            </p>
+            <VenueTable venues={p.venues} excluded={p.excluded} fiat={p.fiat} base={exBase} query={q} />
+            <p className="source">Exchange prices from CoinGecko tickers.</p>
           </section>
+
+          <details className="reveal card card-pad">
+            <summary className="flex min-h-[44px] items-center gap-2 h2">
+              <svg className="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M3.5 2 6.5 5l-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+              Why this gap exists
+            </summary>
+            <div className="mt-3">
+              <WhyGap />
+            </div>
+          </details>
         </div>
 
-        <aside className="panel" aria-labelledby="next">
-          <WhyGap />
-          <p className="callout mt-4">{CAUTION}</p>
-          <div className="hr mt-6 pt-5">
-            <div className="k">Next</div>
-            <h2 id="next" className="mt-1 text-[20px] font-[560] tracking-[-0.02em]">
-              The exchange that leaves the most
-            </h2>
-            {best && exHref ? (
-              <>
-                <p className="mt-2 text-[13.5px] opacity-95">
-                  {best.name}: a {formatPct(best.rawPremium, { sign: false, digits: 1 })} gap (
-                  {formatUsd(best.costs.gross, { digits: 2 })}) minus{' '}
-                  {formatUsd(best.costs.total, { digits: 2 })} of costs leaves{' '}
-                  {formatUsd(best.costs.net, { digits: 2 })}.
-                  {!routable
-                    ? coin === 'bitcoin'
-                      ? ' BTC has no route over Solana.'
-                      : ' Discounts have no route yet.'
-                    : ''}
-                </p>
-                <Link className="btn btn-green mt-5 h-12 w-full" href={exHref}>
-                  Open the {best.name} market
-                </Link>
-              </>
-            ) : (
-              <p className="mt-2 text-[13.5px] opacity-95">No exchange passes the checks right now.</p>
-            )}
-            <WatchButton
-              item={{
-                key: `rift:${coin}:${p.fiat}`,
-                label: `${c.country}, ${sym}`,
-                href: `/street-rate/${p.fiat.toLowerCase()}${q}`,
-              }}
-              label={open ? 'Watch this rift' : 'Watch this currency'}
-              className="btn btn-ghost mt-2.5 h-11 w-full"
-            />
-          </div>
-          {p.rift && (
-            <div className="hr mt-6 pt-4">
-              <ReceiptNote receipt={p.rift.receipt} what="Rift" light />
-            </div>
-          )}
+        <aside
+          className="flex flex-col gap-4 max-[1023px]:order-first max-[1023px]:hidden min-[1024px]:sticky min-[1024px]:top-[104px] min-[1024px]:col-span-4"
+          aria-label="Best route"
+        >
+          {routePanel()}
         </aside>
+        <div className="min-[1024px]:hidden max-[1023px]:order-[1]">{routePanel()}</div>
       </div>
     </Shell>
   );
+
+  function routePanel() {
+    return (
+      <div className="panel">
+        <p className="t-label text-ink-3">Best route</p>
+        {best && exHref ? (
+          <>
+            <p className="mt-1 t-h3">
+              {best.name}
+              {routable && (
+                <>
+                  , keeps{' '}
+                  <Kept
+                    costs={best.costs}
+                    depthUsd={best.depthDownUsd}
+                    estimated={best.estimated}
+                    sign={false}
+                  />
+                </>
+              )}
+            </p>
+            <p className="mt-1 t-label text-ink-3">
+              {routable
+                ? 'Before cash-out, on your amount.'
+                : coin === 'bitcoin'
+                  ? 'BTC has no route over Solana.'
+                  : 'This is a discount. Faultline routes premiums only.'}
+            </p>
+            <Link className="btn btn-primary mt-4 w-full" href={exHref}>
+              See the route
+            </Link>
+          </>
+        ) : (
+          <p className="mt-1 t-small text-ink-2">No exchange passes the quote checks right now.</p>
+        )}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <WatchButton
+            item={{
+              key: `rift:${coin}:${p!.fiat}`,
+              label: `${c.country} ${sym}`,
+              href: `/street-rate/${lower}${q}`,
+            }}
+            className="btn btn-outline"
+          />
+          <Link
+            className="btn btn-outline"
+            href={exHref ? `${exHref}${exHref.includes('?') ? '&' : '?'}tab=alert#act` : '/alerts'}
+          >
+            <Icon name="bell" />
+            Alert
+          </Link>
+        </div>
+        <p className="note mt-4">
+          <Icon name="info" size={14} />
+          {CAUTION}
+        </p>
+        {p!.rift?.receipt && (
+          <div className="mt-4">
+            <ReceiptChip
+              id={p!.rift.receipt.id}
+              verdict={vd.get(p!.rift.receipt.id)}
+              cluster={p!.rift.receipt.cluster}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
 }

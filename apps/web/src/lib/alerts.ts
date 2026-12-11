@@ -5,6 +5,14 @@ export interface AlertRule {
   id: string;
   kind: 'price_move' | 'graduates' | 'theme_trends' | 'gap_above' | 'net_above' | 'rift_closes';
   label: string;
+  /** The line for threshold alerts: a premium as a fraction (gap_above) or dollars kept (net_above). */
+  threshold?: number | null;
+  /** The amount net_above is measured on, in USD. */
+  size?: number | null;
+  /** Where it fires. Only "browser" exists today. */
+  channel?: 'browser';
+  /** Page to open from the alerts list. */
+  href?: string;
   /** API path to poll for the market's current numbers. */
   source: string;
   /** Baseline captured when the alert was created. */
@@ -31,4 +39,5 @@ export function saveAlerts(list: AlertRule[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {}
+  window.dispatchEvent(new Event('faultline:alerts'));
 }
