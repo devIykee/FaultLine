@@ -55,7 +55,7 @@ export default async function TrackRecordPage() {
     ...r.perCurrency,
   ].some((x) => x.method === 'wilson');
   return (
-    <Shell section="other" vitals={homeVitals(v)}>
+    <Shell section="track-record" vitals={homeVitals(v)}>
       <h1 className="page-title">Track record</h1>
       <p className="mt-2 max-w-[680px] text-[15px] text-ink-2">
         Every call is scored against rules written into its Solana receipt when it was published. Each figure

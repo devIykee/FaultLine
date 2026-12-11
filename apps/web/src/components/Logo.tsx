@@ -1,8 +1,8 @@
 /** Seismic trace with the red slash. */
 export function Logo() {
   return (
-    <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-ink" aria-hidden="true">
-      <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+    <span className="grid h-8 w-8 place-items-center rounded-[8px] bg-ink" aria-hidden="true">
+      <svg width="18" height="13" viewBox="0 0 22 16" fill="none">
         <path
           d="M1 9h4l2-5 3 10 3-12 2 7h6"
           stroke="#fff"

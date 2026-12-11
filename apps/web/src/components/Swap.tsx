@@ -281,7 +281,7 @@ function Form({
               </button>
               <button
                 type="button"
-                className="btn btn-dark h-11"
+                className="btn btn-green h-11"
                 // aria-disabled keeps focus on the button while the wallet works.
                 aria-disabled={step.s !== 'review'}
                 onClick={() => step.s === 'review' && confirm(q)}
@@ -326,7 +326,7 @@ function Form({
           )}
           <button
             type="button"
-            className="btn btn-dark mt-4 h-11 w-full"
+            className="btn btn-green mt-4 h-11 w-full"
             aria-disabled={!valid || busy}
             onClick={() => valid && !busy && review()}
           >

@@ -284,7 +284,7 @@ export default async function RiftPage({ params, searchParams }: Props) {
                       : ' Discounts have no route yet.'
                     : ''}
                 </p>
-                <Link className="btn btn-dark mt-5 h-12 w-full" href={exHref}>
+                <Link className="btn btn-green mt-5 h-12 w-full" href={exHref}>
                   Open the {best.name} market
                 </Link>
               </>

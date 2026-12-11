@@ -797,6 +797,8 @@ export interface FeedItem {
   value: string;
   unit: string | null;
   why: string;
+  /** The one action the item invites, and what the user should expect from it. */
+  next: { action: string; expect: string };
   href: string;
   receipt: ReceiptInfo | null;
 }
@@ -818,6 +820,11 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
       value: `M${b.magnitude.toFixed(1)}`,
       unit: null,
       why: `${formatInt(b.tokenCount)} tokens in ${formatDuration(Math.max(b.windowMs, MIN)).replace(/ \d+ s$/, '')} from ${b.creatorsKnown < b.tokenCount ? 'at least ' : ''}${formatInt(b.distinctCreators)} creators. The first was ${b.originalSymbol ?? 'unnamed'}.${lead}`,
+      next: {
+        action: `Compare ${b.originalSymbol ?? 'the original'} with its copycats`,
+        expect:
+          'Every copy ranked by volume, then the market for any of them, where you can swap through Jupiter, watch it or set an alert. Your wallet shows the exact amounts before you sign.',
+      },
       href: `/seismograph/${b.id}`,
       receipt: b.receipt,
     });
@@ -849,6 +856,25 @@ export async function worthALook(db: Db, now = Date.now(), coin = 'tether'): Pro
               ? ` After costs, $1,000 nets about ${formatUsd(r.netOn1000, { digits: 2 })} at the best exchange.`
               : ''
           }`,
+      next: lasting
+        ? {
+            action: `Watch ${cur.country} and get an alert when the gap closes`,
+            expect:
+              'Nothing to trade. Faultline tells you when the gap narrows, which usually signals easing controls.',
+          }
+        : r.rawPremium > 0
+          ? {
+              action: `Compare ${cur.country} exchanges and route ${sym} to the best one`,
+              expect:
+                r.netOn1000 != null
+                  ? `About ${formatUsd(r.netOn1000, { digits: 2 })} on $1,000 after fees and spread. Prices move, so check the live quote first.`
+                  : 'A ranked list of exchanges with the cost of each step. Prices move, so check the live quote first.',
+            }
+          : {
+              action: `See where ${sym} is cheapest in ${cur.plural}`,
+              expect:
+                'A ranked list of exchanges with spreads and depth, so you can buy below the global price.',
+            },
       href: `/street-rate/${r.fiat.toLowerCase()}${coin === 'tether' ? '' : `?coin=${coin}`}`,
       receipt: rc.get(r.rift!.id) ?? null,
     });

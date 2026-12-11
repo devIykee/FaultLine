@@ -12,7 +12,7 @@ export function Shell({
 }: {
   children: ReactNode;
   vitals: Vital[];
-  section: 'home' | 'seismograph' | 'street-rate' | 'other';
+  section: 'home' | 'seismograph' | 'street-rate' | 'track-record' | 'other';
   journey?: JourneyProps;
   footerNote?: string;
 }) {

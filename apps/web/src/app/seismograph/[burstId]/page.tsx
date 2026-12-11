@@ -61,13 +61,12 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
   const row = (r: (typeof m.rows)[number]) => (
     <tr key={r.poolAddress}>
       <td>
-        {r.role === 'original' && marketHref ? (
-          <Link className="link font-medium" href={marketHref}>
-            {r.symbol ?? short(r.tokenAddress)}
-          </Link>
-        ) : (
-          <span>{r.symbol ?? short(r.tokenAddress)}</span>
-        )}
+        <Link
+          className={`link ${r.role === 'original' ? 'font-medium' : ''}`}
+          href={`/seismograph/${b.id}/market/${r.poolAddress}`}
+        >
+          {r.symbol ?? short(r.tokenAddress)}
+        </Link>
         {r.role === 'original' && <span className="pill pill-green ml-2 !h-[22px]">Original</span>}
       </td>
       <td className="text-ink-2">{dexName(r.dex)}</td>
@@ -92,7 +91,10 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
         { label: 'Distinct creators', value: creators },
         { label: 'Time to detect', value: detectText },
       ]}
-      journey={{ current: [2, 3], links: { 1: '/', 2: '#investigate', 3: '#connect' } }}
+      journey={{
+        current: [2, 3],
+        links: { 1: '/', 2: '#investigate', 3: '#connect', ...(marketHref ? { 4: marketHref } : {}) },
+      }}
     >
       <Breadcrumb items={[{ label: 'Signals', href: '/seismograph' }, { label: b.label }]} />
       <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_352px]">
@@ -237,7 +239,7 @@ export default async function BurstPage({ params }: { params: Promise<{ burstId:
           </ul>
           <div className="mt-6 flex gap-2.5">
             {marketHref ? (
-              <Link className="btn btn-dark h-12 flex-1" href={marketHref}>
+              <Link className="btn btn-green h-12 flex-1" href={marketHref}>
                 Open the {symbol} market
               </Link>
             ) : (

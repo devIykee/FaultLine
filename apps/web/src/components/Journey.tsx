@@ -21,40 +21,49 @@ const PHONE: Record<string, string> = {
   '4,5': 'Steps 4 and 5 of 5: judge the market, then act',
 };
 
-/** The five-step journey bar (B12 "Wayfinding"). */
+/**
+ * The five-step journey bar (B12 "Wayfinding"): a slim progress line. Done steps link back,
+ * current steps link to their section, and the line under it says what comes next.
+ */
 export function JourneyBar({ current, links = {} }: JourneyProps) {
   const first = Math.min(...current);
+  const last = Math.max(...current);
+  const next = STEPS.find((s) => s.n === last + 1);
   return (
     <nav aria-label="Your journey" className="min-w-0">
-      <ol className="seg hidden !gap-1 !px-1.5 min-[1100px]:!flex" style={{ display: undefined }}>
-        {STEPS.map((s, i) => {
+      <ol className="hidden grid-cols-5 gap-2 min-[900px]:grid">
+        {STEPS.map((s) => {
           const isNow = current.includes(s.n);
           const done = s.n < first;
           const href = links[s.n];
           const body = (
             <>
-              <i
-                className={`grid h-6 w-6 place-items-center rounded-md border text-[11.5px] font-semibold not-italic ${isNow ? 'border-ink bg-ink text-white' : done ? 'border-ink-3 bg-white text-ink' : 'border-rule bg-white'}`}
-              >
-                {s.n}
-              </i>
-              <span>{s.name}</span>
-              <span className="sr-only">
-                : {s.hint}
-                {isNow ? ' (current step)' : done ? ' (done)' : ''}
+              <span
+                aria-hidden="true"
+                className={`block h-[3px] rounded-full ${isNow ? 'bg-ink' : done ? 'bg-ink-3' : 'bg-rule'}`}
+              />
+              <span className="mt-2 block text-[13px]">
+                <span className={isNow ? 'font-[650] text-ink' : done ? 'text-ink-2' : 'text-ink-3'}>
+                  {s.n} {s.name}
+                </span>
+                <span className="sr-only">
+                  : {s.hint}
+                  {isNow ? ' (current step)' : done ? ' (done)' : ''}
+                </span>
+                <span className="block text-[12px] text-ink-3" aria-hidden="true">
+                  {s.hint}
+                </span>
               </span>
             </>
           );
-          const cls = `flex h-9 items-center gap-2 rounded-[10px] border pr-3 pl-1.5 text-[13px] ${isNow ? 'border-rule bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(17,17,17,.04)]' : 'border-transparent'} ${isNow ? '' : done ? 'text-ink-2' : 'text-ink-3'}`;
           return (
-            <li key={s.n} className="flex items-center gap-1" aria-current={isNow ? 'step' : undefined}>
-              {i > 0 && <span className="h-px w-3.5 bg-rule" aria-hidden="true" />}
+            <li key={s.n} aria-current={isNow ? 'step' : undefined}>
               {(isNow || done) && href ? (
-                <Link href={href} className={cls} title={s.hint}>
+                <Link href={href} className="block rounded-[4px] hover:[&_span]:text-ink" title={s.hint}>
                   {body}
                 </Link>
               ) : (
-                <span className={cls} title={s.hint}>
+                <span className="block cursor-default" title={s.hint}>
                   {body}
                 </span>
               )}
@@ -62,19 +71,35 @@ export function JourneyBar({ current, links = {} }: JourneyProps) {
           );
         })}
       </ol>
-      <div className="min-[1100px]:hidden">
-        <p className="text-[13px] font-medium text-ink-2">
+      <div className="min-[900px]:hidden">
+        <p className="text-[13px] font-[560] text-ink-2">
           {PHONE[current.join(',')] ?? `Step ${first} of 5`}
         </p>
         <div className="mt-2 grid grid-cols-5 gap-1" aria-hidden="true">
           {STEPS.map((s) => (
             <span
               key={s.n}
-              className={`h-1 rounded-full ${current.includes(s.n) ? 'bg-ink' : s.n < first ? 'bg-ink-3' : 'bg-rule'}`}
+              className={`h-[3px] rounded-full ${current.includes(s.n) ? 'bg-ink' : s.n < first ? 'bg-ink-3' : 'bg-rule'}`}
             />
           ))}
         </div>
       </div>
+      {next && (
+        <p className="mt-2.5 text-[13px] text-ink-3">
+          Next: <span className="text-ink-2">{next.hint.toLowerCase()}</span>
+          {links[next.n] ? (
+            <>
+              {' '}
+              <Link className="link text-ink" href={links[next.n]!}>
+                Go there
+              </Link>{' '}
+              or pick one below.
+            </>
+          ) : (
+            ' below.'
+          )}
+        </p>
+      )}
     </nav>
   );
 }

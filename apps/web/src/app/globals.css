@@ -9,19 +9,19 @@
   font-display: swap;
 }
 
-/* Direction C tokens (design/direction-c/DIRECTION.md): flat off-white, hairline cards, plain labels, no pills. */
+/* Editorial tokens: white page, near-black ink, hairline rules, pill buttons, one green accent. Satoshi throughout. */
 @theme {
   --font-sans: "Satoshi", system-ui, sans-serif;
-  --color-canvas: #f4f4f2;
-  --color-glow: #fdfdfc;
-  --color-ink: #111111;
-  --color-ink-2: #4e4e4b;
-  --color-ink-3: #6e6e6a;
-  --color-rule: #e9e9e6;
-  --color-fill: #f6f6f4;
-  --color-green: #1f9d5c;
-  --color-green-tint: #e7f6ee;
-  --color-green-ink: #157046;
+  --color-canvas: #ffffff;
+  --color-glow: #ffffff;
+  --color-ink: #242424;
+  --color-ink-2: #3d3d3d;
+  --color-ink-3: #6b6b6b;
+  --color-rule: #ececec;
+  --color-fill: #f7f7f7;
+  --color-green: #1a8917;
+  --color-green-tint: #eaf5e9;
+  --color-green-ink: #156d12;
   --color-coral: #e5603a;
   --color-coral-1: #f6c2ae;
   --color-coral-2: #ee9070;
@@ -32,16 +32,16 @@
   --color-blue-map: #9cc0ee;
   --color-blue-tint: #edf3fc;
   --color-blue-ink: #1f5cb5;
-  --color-land: #e4e4e0;
+  --color-land: #ebebeb;
   --color-border-map: #fdfdfc;
-  --color-graticule: #e2e2de;
-  --color-bars: #d4d4cf;
+  --color-graticule: #efefef;
+  --color-bars: #cfcfcf;
   --color-sample: #fdf6e3;
   --color-sample-ink: #7a5a00;
-  --radius-card: 16px;
-  --radius-panel: 16px;
-  --radius-tile: 10px;
-  --shadow-card: 0 1px 2px rgba(17, 17, 17, 0.04);
+  --radius-card: 8px;
+  --radius-panel: 8px;
+  --radius-tile: 999px;
+  --shadow-card: none;
 }
 
 @layer base {
@@ -51,10 +51,10 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-ink);
-    font-size: 14px;
-    font-weight: 460;
-    letter-spacing: -0.006em;
-    line-height: 1.45;
+    font-size: 15px;
+    font-weight: 450;
+    letter-spacing: -0.003em;
+    line-height: 1.55;
     background: var(--color-canvas);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
@@ -78,14 +78,56 @@
 
 @layer components {
   .app {
-    max-width: 1384px;
+    max-width: 1192px;
     margin: 0 auto;
-    padding: 28px;
+    padding: 0 24px 40px;
   }
   @media (max-width: 719px) {
     .app {
-      padding: 16px;
+      padding: 0 16px 32px;
     }
+  }
+  /* Top bar: logo left, actions right, a hairline under it across the whole width. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: saturate(1.4) blur(8px);
+    border-bottom: 1px solid var(--color-rule);
+    margin: 0 calc(50% - 50vw);
+    padding: 0 calc(50vw - 50%);
+  }
+  /* Section tabs: plain words, the current one underlined in ink. */
+  .tabs {
+    display: flex;
+    gap: 28px;
+    border-bottom: 1px solid var(--color-rule);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs > a {
+    padding: 14px 0 13px;
+    font-size: 14.5px;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    border-bottom: 1px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tabs > a:hover {
+    color: var(--color-ink);
+  }
+  @media (max-width: 480px) {
+    .tabs {
+      gap: 18px;
+    }
+    .tabs > a {
+      font-size: 14px;
+    }
+  }
+  .tabs > a[aria-current="page"] {
+    color: var(--color-ink);
+    border-bottom-color: var(--color-ink);
   }
 
   .num {
@@ -101,7 +143,6 @@
     background: #fff;
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
   }
   /* A quiet strip at the foot of a card (Trackline's "View details"). */
   .card-foot {
@@ -156,11 +197,14 @@
     justify-content: center;
     gap: 8px;
     min-height: 40px;
-    padding: 0 18px;
-    border-radius: 12px;
+    padding: 0 20px;
+    border-radius: 999px;
     font: inherit;
-    font-weight: 560;
+    font-weight: 500;
     font-size: 14px;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
     line-height: 1;
     border: 1px solid transparent;
     cursor: pointer;
@@ -172,25 +216,31 @@
     cursor: not-allowed;
   }
   .btn-dark {
-    background: var(--color-ink);
+    background: #191919;
     color: #fff;
   }
   .btn-dark:hover {
-    background: #2a2a2a;
+    background: #000;
+  }
+  .btn-green {
+    background: var(--color-green);
+    color: #fff;
+  }
+  .btn-green:hover {
+    background: var(--color-green-ink);
   }
   .btn-ghost {
     background: #fff;
     color: var(--color-ink);
-    border-color: var(--color-rule);
-    box-shadow: var(--shadow-card);
+    border-color: #d9d9d9;
   }
   .btn-ghost:hover {
-    background: var(--color-fill);
+    border-color: var(--color-ink);
   }
   .icon-btn {
     width: 40px;
     height: 40px;
-    border-radius: 12px;
+    border-radius: 999px;
     background: #fff;
     border: 1px solid var(--color-rule);
     display: inline-grid;
@@ -226,9 +276,9 @@
   }
   .seg > a,
   .seg > button {
-    min-height: 36px;
+    min-height: 34px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: 999px;
     display: flex;
     align-items: center;
     color: var(--color-ink-3);
@@ -245,10 +295,9 @@
   }
   .seg > [aria-current="page"],
   .seg > [aria-selected="true"] {
-    background: #fff;
+    background: var(--color-fill);
     color: var(--color-ink);
-    border-color: var(--color-rule);
-    box-shadow: var(--shadow-card);
+    border-color: transparent;
   }
 
   .coins {
@@ -256,9 +305,9 @@
     gap: 2px;
   }
   .coins > a {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: 8px;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
     display: flex;
     align-items: center;
     border: 1px solid transparent;
@@ -270,9 +319,9 @@
     color: var(--color-ink);
   }
   .coins > a[aria-current="true"] {
-    background: var(--color-fill);
-    color: var(--color-ink);
-    border-color: var(--color-rule);
+    background: #191919;
+    color: #fff;
+    border-color: #191919;
   }
 
   /* Headings are small and plain; a hairline runs after a section heading (Benji). */
@@ -283,12 +332,13 @@
     gap: 12px;
   }
   .h2 {
-    font-size: 15px;
-    font-weight: 560;
-    letter-spacing: -0.01em;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
   }
   .sub {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--color-ink-3);
     margin-top: 2px;
   }
@@ -329,8 +379,8 @@
     display: block;
   }
   .statrow b {
-    font-size: 20px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 600;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
@@ -353,19 +403,19 @@
   .tbl {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
   .tbl th {
     text-align: left;
     font-weight: 500;
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--color-ink-3);
     padding: 0 12px 8px 0;
     border-bottom: 1px solid var(--color-rule);
     white-space: nowrap;
   }
   .tbl td {
-    padding: 11px 12px 11px 0;
+    padding: 13px 12px 13px 0;
     border-bottom: 1px solid var(--color-rule);
     vertical-align: top;
   }
@@ -386,10 +436,9 @@
   /* The aside: a white card like the rest, set apart only by its heading and rules. */
   .panel {
     border-radius: var(--radius-panel);
-    padding: 22px;
-    background: #fff;
-    border: 1px solid var(--color-rule);
-    box-shadow: var(--shadow-card);
+    padding: 24px;
+    background: var(--color-fill);
+    border: 0;
   }
   .panel .k {
     font-size: 12.5px;
@@ -400,7 +449,7 @@
   }
 
   .callout {
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 11px 14px;
     background: var(--color-coral-tint);
     color: var(--color-coral-ink);
@@ -418,10 +467,10 @@
     align-items: center;
   }
   .page-title {
-    font-size: 34px;
+    font-size: 42px;
     line-height: 1.12;
-    font-weight: 560;
-    letter-spacing: -0.03em;
+    font-weight: 700;
+    letter-spacing: -0.035em;
   }
   .big72 {
     font-size: 60px;
@@ -429,7 +478,7 @@
   }
   @media (max-width: 719px) {
     .page-title {
-      font-size: 28px;
+      font-size: 30px;
     }
     .big72 {
       font-size: 48px;
@@ -453,7 +502,7 @@
    Every motion explains a change of place or state, and reduced motion turns it off. */
 .tray {
   border: 1px solid var(--color-rule);
-  border-radius: 14px;
+  border-radius: 10px;
   background: #fff;
   padding: 16px;
   box-shadow:
@@ -601,4 +650,24 @@ details.reveal[open] > summary .chev {
 /* Line charts keep the height they ask for at any width; the SVG stretches sideways only. */
 .chart-box {
   height: calc(var(--h) * 1px);
+}
+
+/* Medium-style feed: rules between items, no boxes. */
+.feed-item {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.feed-item:first-child {
+  padding-top: 8px;
+}
+/* The one action an item invites, with what to expect: see it, act once, know the result. */
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--color-fill);
 }

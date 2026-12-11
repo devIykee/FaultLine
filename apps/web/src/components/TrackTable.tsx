@@ -76,3 +76,41 @@ export function TrackRecordCard({
     </article>
   );
 }
+
+/** Narrow version for a sidebar: one call per row, result first, no horizontal scroll. */
+export function TrackRecordList({
+  rows,
+}: {
+  rows: { call: string; r: Rate; compared: string; digits?: number }[];
+}) {
+  return (
+    <section aria-labelledby="trl">
+      <h2 id="trl" className="h2">
+        Track record so far
+      </h2>
+      <p className="sub">Scored against rules fixed on Solana before the outcome. Margins at 95%.</p>
+      <ul className="mt-3">
+        {rows.map((x) => (
+          <li key={x.call} className="border-b border-rule py-3 last:border-b-0">
+            <p className="text-[14px] text-ink-2">{x.call}</p>
+            <p className="mt-0.5 flex items-baseline gap-2">
+              {x.r.n ? (
+                <>
+                  <b className="num text-[20px] font-[650]">{pctOf(x.r.p, x.digits ?? 0)}</b>
+                  <span className="text-[13px] text-ink-3">{margin(x.r)}</span>
+                </>
+              ) : (
+                <span className="text-[13px] text-ink-3">Not scored yet</span>
+              )}
+              <span className="ml-auto text-[12.5px] text-ink-3">n = {x.r.n}</span>
+            </p>
+            <p className="text-[12.5px] text-ink-3">vs {x.compared}</p>
+          </li>
+        ))}
+      </ul>
+      <Link className="link mt-2 inline-block text-[13.5px] text-ink" href="/track-record">
+        See the full track record
+      </Link>
+    </section>
+  );
+}
