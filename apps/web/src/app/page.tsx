@@ -7,7 +7,7 @@ import { Shell } from '@/components/Shell';
 import { Time } from '@/components/Time';
 import { TrackRecordList } from '@/components/TrackTable';
 import { WatchButton } from '@/components/Watch';
-import { MapLegend, MapTopList, WorldMap } from '@/components/WorldMap';
+import { MapLegend, WorldMap } from '@/components/WorldMap';
 import { WorthALook } from '@/components/WorthALook';
 import { coinSymbol, currency } from '@/lib/currencies';
 import { coinParam } from '@/lib/params';
@@ -101,9 +101,9 @@ export default async function Home({
               <div className="mt-2">
                 <WorldMap rows={sr.rows} coin={coin} title={`Street Rate map for ${sym}`} />
               </div>
-              <MapTopList rows={sr.rows} coin={coin} />
+
               <div className="h2row mt-1.5 flex-wrap">
-                <MapLegend riftCount={riftCount} total={sr.rows.length} />
+                <MapLegend />
                 <Link className="link text-[12.5px] text-ink-3" href={`/street-rate?coin=${coin}`}>
                   See all {sr.rows.length} countries
                 </Link>

@@ -203,7 +203,8 @@ export class StreetRate {
           })
           .onConflictDoNothing();
         premiums++;
-        await this.stepRift(c.id, fiat, best.costs.net, p.rawPremium, best.ticker.exchangeId, now);
+        // One basis for a rift: premium and net both at the best eligible exchange (UX rebuild, section 2).
+        await this.stepRift(c.id, fiat, best.costs.net, best.rawPremium, best.ticker.exchangeId, now);
       }
       // Pairs with a rift open (or opening) but no eligible tickers this round: count it as a miss.
       const watched = await ctx.db.select().from(t.riftWatch).where(eq(t.riftWatch.coinId, c.id));

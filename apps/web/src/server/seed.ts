@@ -587,8 +587,8 @@ function currencySpecs(): CurrencySpec[] {
       stepAtHours: 9,
       venues: [
         made('lagoon-exchange', 'Lagoon Exchange', 0.002, 0.7, 2_600_000, 24_000),
-        made('savanna-trade', 'Savanna Trade', -0.002, 1.1, 1_200_000, 12_000),
-        made('niger-spot', 'Niger Spot', 0, 1.3, 510_000, 5_200),
+        made('savanna-trade', 'Savanna Trade', -0.002, 2.6, 1_200_000, 12_000),
+        made('niger-spot', 'Niger Spot', 0, 1.3, 510_000, 3_200),
       ],
     },
     {
@@ -671,6 +671,8 @@ function currencySpecs(): CurrencySpec[] {
       venues: [
         made('ganga-x', 'Ganga X', 0.001, 0.6, 4_100_000, 38_000),
         made('deccan-trade', 'Deccan Trade', -0.001, 0.9, 1_400_000, 14_000),
+        // The live CoinDCX quote of 11 Dec 2026: an 800% spread and $21 of depth. Always excluded.
+        made('coindcx-sample', 'CoinDCX', 0.064, 800, 900_000, 21),
       ],
     },
     {
@@ -862,7 +864,7 @@ async function seedStreetRate(
           openedAt: new Date(event.at).toISOString(),
           coin: 'tether',
           fiat: s.fiat,
-          rawPremium: p.rawPremium,
+          rawPremium: best.rawPremium,
           netOn1000: best.costs.net,
           bestExchange: best.ticker.exchangeId,
         });
@@ -873,7 +875,7 @@ async function seedStreetRate(
           fiat: s.fiat,
           openedAt: new Date(event.at),
           closedAt: null as Date | null,
-          openRawPremium: p.rawPremium,
+          openRawPremium: best.rawPremium,
           openNet: best.costs.net,
           peakNet: next.peakNet,
           meanNet: meanNet(next),
@@ -894,7 +896,7 @@ async function seedStreetRate(
           payload: {
             coin: 'tether',
             fiat: s.fiat,
-            rawPremium: p.rawPremium,
+            rawPremium: best.rawPremium,
             net: best.costs.net,
             bestExchange: best.ticker.exchangeId,
           },

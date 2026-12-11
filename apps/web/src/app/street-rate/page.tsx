@@ -55,9 +55,9 @@ export default async function StreetRatePage({
           Select a country to see its rift
         </h2>
         <div className="mx-auto mt-3 max-w-[920px]">
-          <WorldMap rows={sr.rows} coin={coin} labels={8} title={`Street Rate map for ${sym}`} />
+          <WorldMap rows={sr.rows} coin={coin} title={`Street Rate map for ${sym}`} />
         </div>
-        <MapLegend riftCount={rifts} total={sr.rows.length} />
+        <MapLegend />
       </section>
       <section className="card mt-5 px-[22px] py-5" aria-labelledby="all">
         <h2 id="all" className="h2">

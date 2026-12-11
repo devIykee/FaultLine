@@ -21,7 +21,13 @@ const top = Math.floor(y0 - 6);
 const height = Math.ceil(y1 - y0 + 12);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const ids = new Set(Object.values(COUNTRY_IDS));
+const ids = new Set(Object.values(COUNTRY_IDS).flat());
+/** Places too small for the 110m atlas get a dot only, at their longitude and latitude. */
+const SMALL: Record<string, [number, number]> = {
+  '344': [114.17, 22.32],
+  '702': [103.82, 1.35],
+  '470': [14.4, 35.9],
+};
 const countries: Record<string, string> = {};
 const anchors: Record<string, { x: number; y: number }> = {};
 let land = '';
@@ -49,7 +55,13 @@ for (const f of world.features) {
   const [cx, cy] = path.centroid(best!);
   anchors[id] = { x: r1(cx), y: r1(cy) };
 }
-const missing = [...ids].filter((id) => !countries[id]);
+for (const [id, ll] of Object.entries(SMALL)) {
+  if (!ids.has(id) || anchors[id]) continue;
+  const [x, y] = proj(ll)!;
+  anchors[id] = { x: r1(x), y: r1(y) };
+}
+// The euro area's dot sits on Germany, its largest economy.
+const missing = [...ids].filter((id) => !countries[id] && !anchors[id]);
 if (missing.length) throw new Error(`Countries not in world-atlas: ${missing.join(', ')}`);
 const shift = (d: string) => d; // paths stay in projected units; the viewBox carries the top offset
 writeFileSync(

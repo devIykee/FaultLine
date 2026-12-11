@@ -1,9 +1,11 @@
 import 'server-only';
 import {
   burstChecks,
+  type Confidence,
   type CostBreakdown,
   changeSince,
   computePremium,
+  costsOn,
   exchangeFees,
   formatDuration,
   formatInt,
@@ -14,6 +16,7 @@ import {
   proportionInterval,
   reactionSummary,
   riftCheck,
+  riftConfidence,
   safetyChecks,
   type Ticker,
 } from '@faultline/core';
@@ -512,17 +515,35 @@ export async function burstOutcomes(db: Db, burstId: string): Promise<BurstOutco
 
 // ---------------------------------------------------------------- Street Rate
 
+/**
+ * Every Street Rate figure uses one basis (UX rebuild, section 2): premium and net both at the best
+ * exchange that passes the quote filters. The median across exchanges is kept as secondary context.
+ */
 export interface CurrencyRow {
   fiat: string;
   country: string;
+  /** Premium at the best eligible exchange: the headline figure. */
   rawPremium: number;
+  /** Volume-weighted median across eligible exchanges, for context. */
+  medianPremium: number;
   netOn1000: number | null;
+  /** The cost breakdown on $1,000 at the best exchange, rescaled in the browser to "Your amount". */
+  costs: CostBreakdown | null;
+  depthUsd: number | null;
   bestExchangeId: string | null;
+  bestExchangeName: string | null;
+  /** True when the trading fee is the default, not the exchange's own listed fee. */
+  estimated: boolean;
   venues: number;
   volumeUsd: number;
   takenAt: number;
   state: ReturnType<typeof mapState>;
   rift: { id: string; openedAt: number; persistent: boolean } | null;
+  /** The most recent closed rift, for "Closed 2 h ago". */
+  closedAt: number | null;
+  confidence: Confidence;
+  /** Premium at the best exchange over the last 24 hours, oldest first, about 48 points. */
+  spark: number[];
 }
 
 export async function streetRate(
@@ -531,35 +552,77 @@ export async function streetRate(
 ): Promise<{ rows: CurrencyRow[]; takenAt: number | null }> {
   const r = await rows<Row>(
     db,
-    sql`select distinct on (fiat) * from premium_snapshots
-        where coin_id = ${coin} and fiat <> 'USD'
-          and taken_at >= (select max(taken_at) from premium_snapshots where coin_id = ${coin} and fiat <> 'USD') - interval '30 minutes'
-        order by fiat, taken_at desc`,
+    sql`select distinct on (p.fiat) p.*, s.last_traded_at as best_last_traded_at, u.exchange_name as best_exchange_name
+        from premium_snapshots p
+        left join ticker_snapshots s on s.coin_id = p.coin_id and s.fiat = p.fiat and s.exchange_id = p.best_exchange_id and s.taken_at = p.taken_at
+        left join market_universe u on u.coin_id = p.coin_id and u.fiat = p.fiat and u.exchange_id = p.best_exchange_id
+        where p.coin_id = ${coin} and p.fiat <> 'USD'
+          and p.taken_at >= (select max(taken_at) from premium_snapshots where coin_id = ${coin} and fiat <> 'USD') - interval '30 minutes'
+        order by p.fiat, p.taken_at desc`,
   );
-  const open = await rows<Row>(
-    db,
-    sql`select id, fiat, opened_at, persistent from rifts where coin_id = ${coin} and closed_at is null`,
-  );
+  const latest = r.reduce((m, x) => Math.max(m, ms(x.taken_at)), 0);
+  const [open, closed, spark] = await Promise.all([
+    rows<Row>(
+      db,
+      sql`select id, fiat, opened_at, persistent from rifts where coin_id = ${coin} and closed_at is null`,
+    ),
+    rows<Row>(
+      db,
+      sql`select fiat, max(closed_at) as closed_at from rifts where coin_id = ${coin} and closed_at is not null group by fiat`,
+    ),
+    rows<Row>(
+      db,
+      sql`select fiat, floor(extract(epoch from taken_at) / 1800) as b, avg(coalesce(best_raw_premium, raw_premium)) as v
+          from premium_snapshots where coin_id = ${coin} and fiat <> 'USD' and taken_at >= ${new Date(latest - 24 * HOUR)}
+          group by fiat, b order by fiat, b`,
+    ),
+  ]);
   const byFiat = new Map(
     open.map((x) => [
       String(x.fiat),
       { id: String(x.id), openedAt: ms(x.opened_at), persistent: Boolean(x.persistent) },
     ]),
   );
+  const closedBy = new Map(closed.map((x) => [String(x.fiat), ms(x.closed_at)]));
+  const sparkBy = new Map<string, number[]>();
+  for (const x of spark) {
+    const k = String(x.fiat);
+    const l = sparkBy.get(k) ?? [];
+    l.push(num(x.v));
+    sparkBy.set(k, l);
+  }
   const list = r.map((x) => {
     const fiat = String(x.fiat);
-    const p = num(x.raw_premium);
+    const median = num(x.raw_premium);
+    const p = fnum(x.best_raw_premium) ?? median;
+    const takenAt = ms(x.taken_at);
+    const best = str(x.best_exchange_id);
+    const depthUsd = fnum(x.depth_usd);
+    const lastTraded = x.best_last_traded_at ? ms(x.best_last_traded_at) : null;
     return {
       fiat,
       country: currency(fiat).country,
       rawPremium: p,
+      medianPremium: median,
       netOn1000: fnum(x.net_on_1000),
-      bestExchangeId: str(x.best_exchange_id),
+      costs: json<CostBreakdown>(x.costs),
+      depthUsd,
+      bestExchangeId: best,
+      bestExchangeName: str(x.best_exchange_name) ?? best,
+      estimated: best ? exchangeFees[best] == null : true,
       venues: num(x.venues),
       volumeUsd: num(x.volume_usd),
-      takenAt: ms(x.taken_at),
+      takenAt,
       state: mapState(p),
       rift: byFiat.get(fiat) ?? null,
+      closedAt: closedBy.get(fiat) ?? null,
+      confidence: riftConfidence({
+        fiat,
+        venues: num(x.venues),
+        depthUsd,
+        quoteAgeMs: lastTraded != null ? Math.max(0, takenAt - lastTraded) : null,
+      }),
+      spark: sparkBy.get(fiat) ?? [],
     } satisfies CurrencyRow;
   });
   list.sort((a, b) => b.rawPremium - a.rawPremium);
@@ -578,6 +641,10 @@ export interface VenueRow {
   volumeUsd: number;
   costs: CostBreakdown;
   tradeUrl: string | null;
+  /** Why the quote fails the sanity filters, or null when it is usable. */
+  excluded: string | null;
+  /** True when the trading fee is the default, not the exchange's own. */
+  estimated: boolean;
 }
 
 async function latestVenues(
@@ -585,11 +652,17 @@ async function latestVenues(
   coin: string,
   fiat: string,
 ): Promise<{
+  /** Usable exchanges, best first. */
   venues: VenueRow[];
+  /** Exchanges left out by the sanity filters, each with its reason. */
+  excluded: VenueRow[];
   takenAt: number;
   globalUsd: number;
   fxRef: number | null;
   rawPremium: number;
+  medianPremium: number;
+  solPriceUsd: number;
+  confidence: Confidence;
 } | null> {
   const [snap] = await rows<Row>(
     db,
@@ -629,24 +702,58 @@ async function latestVenues(
   }));
   // Same inputs as the worker (streetrate.ts), so every page shows the same net as the stored snapshot.
   const [fee] = await rows<Row>(db, sql`select value from kv where key = 'jupiter_fee_bps'`);
-  const p = computePremium(tickers, globalUsd, takenAt, {
-    solPriceUsd: fnum(sol?.global_usd) ?? 150,
-    jupiterFeeBps: fnum(fee?.value),
-    tradingFees: exchangeFees,
+  const solPriceUsd = fnum(sol?.global_usd) ?? 150;
+  const opts = { solPriceUsd, jupiterFeeBps: fnum(fee?.value), tradingFees: exchangeFees };
+  const p = computePremium(tickers, globalUsd, takenAt, opts);
+  const row = (tk: Ticker, rawPremium: number, costs: CostBreakdown, excluded: string | null): VenueRow => ({
+    exchangeId: tk.exchangeId,
+    name: names.get(tk.exchangeId)?.name ?? tk.exchangeId,
+    last: tk.last,
+    lastUsd: tk.lastUsd,
+    rawPremium,
+    spreadPct: tk.spreadPct,
+    depthDownUsd: tk.depthDownUsd,
+    volumeUsd: tk.volumeUsd,
+    costs,
+    tradeUrl: names.get(tk.exchangeId)?.url ?? null,
+    excluded,
+    estimated: exchangeFees[tk.exchangeId] == null,
   });
-  const venues: VenueRow[] = (p?.perVenue ?? []).map((v) => ({
-    exchangeId: v.ticker.exchangeId,
-    name: names.get(v.ticker.exchangeId)?.name ?? v.ticker.exchangeId,
-    last: v.ticker.last,
-    lastUsd: v.ticker.lastUsd,
-    rawPremium: v.rawPremium,
-    spreadPct: v.ticker.spreadPct,
-    depthDownUsd: v.ticker.depthDownUsd,
-    volumeUsd: v.ticker.volumeUsd,
-    costs: v.costs,
-    tradeUrl: names.get(v.ticker.exchangeId)?.url ?? null,
-  }));
-  return { venues, takenAt, globalUsd, fxRef: fnum(snap.fx_ref), rawPremium: num(snap.raw_premium) };
+  const venues = (p?.perVenue ?? []).map((v) => row(v.ticker, v.rawPremium, v.costs, null));
+  const excludedList = p
+    ? p.excluded
+    : tickers.map((tk) => ({ ticker: tk, rawPremium: tk.lastUsd / globalUsd - 1, reason: 'Not usable' }));
+  const excluded = excludedList.map((v) =>
+    row(
+      v.ticker,
+      v.rawPremium,
+      costsOn({
+        premium: v.rawPremium,
+        spreadPct: v.ticker.spreadPct,
+        depthDownUsd: v.ticker.depthDownUsd,
+        solPriceUsd,
+      }),
+      v.reason,
+    ),
+  );
+  const best = venues[0];
+  const bestTicker = best ? tickers.find((x) => x.exchangeId === best.exchangeId) : undefined;
+  return {
+    venues,
+    excluded,
+    takenAt,
+    globalUsd,
+    fxRef: fnum(snap.fx_ref),
+    rawPremium: best?.rawPremium ?? fnum(snap.best_raw_premium) ?? num(snap.raw_premium),
+    medianPremium: p?.rawPremium ?? num(snap.raw_premium),
+    solPriceUsd,
+    confidence: riftConfidence({
+      fiat,
+      venues: venues.length,
+      depthUsd: best?.depthDownUsd ?? null,
+      quoteAgeMs: bestTicker?.lastTradedAt != null ? Math.max(0, takenAt - bestTicker.lastTradedAt) : null,
+    }),
+  };
 }
 
 export interface RiftInfo {
@@ -686,48 +793,107 @@ async function riftFor(db: Db, coin: string, fiat: string): Promise<RiftInfo | n
   };
 }
 
+export type Range = '24h' | '7d' | '30d';
+export const RANGES: Record<Range, { ms: number; bucketSec: number; label: string }> = {
+  '24h': { ms: 24 * HOUR, bucketSec: 300, label: '24 h' },
+  '7d': { ms: 7 * 24 * HOUR, bucketSec: 1800, label: '7 d' },
+  '30d': { ms: 30 * 24 * HOUR, bucketSec: 7200, label: '30 d' },
+};
+
 export interface RiftPage {
   coin: string;
   fiat: string;
+  /** Premium at the best eligible exchange. */
   rawPremium: number;
+  medianPremium: number;
   globalUsd: number;
   localUsd: number;
   fxRef: number | null;
   takenAt: number;
   venues: VenueRow[];
+  excluded: VenueRow[];
+  range: Range;
+  /** Premium at the best exchange and the cost share, bucketed for the range. */
   series: { t: number; premium: number; costPct: number | null }[];
+  /** When the data starts, if later than the range's start ("Since 07:23"). */
+  collectingSince: number | null;
+  /** Median ± one standard deviation over 30 days, once there is a day of data. */
+  normal: { mid: number; low: number; high: number } | null;
   rift: RiftInfo | null;
   openPremium: number | null;
+  confidence: Confidence;
+  solPriceUsd: number;
 }
 
-export async function riftPage(db: Db, fiat: string, coin = 'tether'): Promise<RiftPage | null> {
+async function premiumSeries(db: Db, coin: string, fiat: string, end: number, range: Range) {
+  const R = RANGES[range];
+  const s = await rows<Row>(
+    db,
+    sql`select floor(extract(epoch from taken_at) / ${R.bucketSec}) * ${R.bucketSec} as b,
+          avg(coalesce(best_raw_premium, raw_premium)) as premium,
+          avg((costs->>'total')::float / nullif((costs->>'size')::float, 0)) as cost_pct
+        from premium_snapshots where coin_id = ${coin} and fiat = ${fiat} and taken_at >= ${new Date(end - R.ms)}
+        group by b order by b`,
+  );
+  const [first] = await rows<Row>(
+    db,
+    sql`select min(taken_at) as t from premium_snapshots where coin_id = ${coin} and fiat = ${fiat}`,
+  );
+  const since = first?.t ? ms(first.t) : null;
+  return {
+    series: s.map((x) => ({ t: num(x.b) * 1000, premium: num(x.premium), costPct: fnum(x.cost_pct) })),
+    collectingSince: since != null && since > end - R.ms + R.bucketSec * 1000 ? since : null,
+  };
+}
+
+async function normalRange(db: Db, coin: string, fiat: string, end: number) {
+  const [x] = await rows<Row>(
+    db,
+    sql`select percentile_cont(0.5) within group (order by coalesce(best_raw_premium, raw_premium)) as mid,
+          stddev_samp(coalesce(best_raw_premium, raw_premium)) as sd, min(taken_at) as first, count(*) as n
+        from premium_snapshots where coin_id = ${coin} and fiat = ${fiat} and taken_at >= ${new Date(end - 30 * 24 * HOUR)}`,
+  );
+  if (!x || x.mid == null || x.sd == null || end - ms(x.first) < 24 * HOUR) return null;
+  const mid = num(x.mid);
+  const sd = num(x.sd);
+  return { mid, low: mid - sd, high: mid + sd };
+}
+
+export async function riftPage(
+  db: Db,
+  fiat: string,
+  coin = 'tether',
+  range: Range = '24h',
+): Promise<RiftPage | null> {
   fiat = fiat.toUpperCase();
   if (!/^[A-Z]{3}$/.test(fiat)) return null;
   const lv = await latestVenues(db, coin, fiat);
   if (!lv) return null;
-  const s = await rows<Row>(
-    db,
-    sql`select taken_at, raw_premium, costs from premium_snapshots where coin_id = ${coin} and fiat = ${fiat}
-        and taken_at >= ${new Date(lv.takenAt - 24 * HOUR)} order by taken_at`,
-  );
-  const rift = await riftFor(db, coin, fiat);
-  const series = s.map((x) => {
-    const c = json<CostBreakdown>(x.costs);
-    return { t: ms(x.taken_at), premium: num(x.raw_premium), costPct: c ? c.total / c.size : null };
-  });
-  const openPoint = rift ? series.find((p) => p.t >= rift.openedAt) : undefined;
+  const [ps, normal, rift] = await Promise.all([
+    premiumSeries(db, coin, fiat, lv.takenAt, range),
+    normalRange(db, coin, fiat, lv.takenAt),
+    riftFor(db, coin, fiat),
+  ]);
+  const openPoint = rift ? ps.series.find((p) => p.t >= rift.openedAt) : undefined;
   return {
     coin,
     fiat,
     rawPremium: lv.rawPremium,
+    medianPremium: lv.medianPremium,
     globalUsd: lv.globalUsd,
     localUsd: lv.globalUsd * (1 + lv.rawPremium),
     fxRef: lv.fxRef,
     takenAt: lv.takenAt,
     venues: lv.venues,
-    series,
+    excluded: lv.excluded,
+    range,
+    series: ps.series,
+    collectingSince: ps.collectingSince,
+    normal,
     rift,
     openPremium: rift?.openRawPremium ?? openPoint?.premium ?? null,
+    confidence: lv.confidence,
+    solPriceUsd: lv.solPriceUsd,
   };
 }
 
@@ -740,8 +906,11 @@ export interface ExchangePage {
   takenAt: number;
   fxRef: number | null;
   series: { t: number; gap: number }[];
+  collectingSince: number | null;
   rift: RiftInfo | null;
   check: ReturnType<typeof riftCheck> | null;
+  confidence: Confidence;
+  solPriceUsd: number;
 }
 
 export async function exchangePage(
@@ -755,8 +924,10 @@ export async function exchangePage(
   if (!/^[A-Z]{3}$/.test(fiat)) return null;
   const lv = await latestVenues(db, coin, fiat);
   if (!lv) return null;
-  const idx = lv.venues.findIndex((v) => v.exchangeId === exchangeId);
-  if (idx < 0) return null;
+  let idx = lv.venues.findIndex((v) => v.exchangeId === exchangeId);
+  const venue = idx >= 0 ? lv.venues[idx]! : lv.excluded.find((v) => v.exchangeId === exchangeId);
+  if (!venue) return null;
+  if (idx < 0) idx = lv.venues.length;
   const s = await rows<Row>(
     db,
     sql`select t.taken_at, t.last_usd, p.global_usd from ticker_snapshots t
@@ -764,16 +935,19 @@ export async function exchangePage(
         where t.coin_id = ${coin} and t.fiat = ${fiat} and t.exchange_id = ${exchangeId}
         and t.taken_at >= ${new Date(lv.takenAt - 24 * HOUR)} order by t.taken_at`,
   );
+  const series = s.map((x) => ({ t: ms(x.taken_at), gap: num(x.last_usd) / num(x.global_usd) - 1 }));
   const rift = await riftFor(db, coin, fiat);
+  const first = series[0]?.t ?? null;
   return {
     coin,
     fiat,
-    venue: lv.venues[idx]!,
+    venue,
     rank: idx + 1,
     venueCount: lv.venues.length,
     takenAt: lv.takenAt,
     fxRef: lv.fxRef,
-    series: s.map((x) => ({ t: ms(x.taken_at), gap: num(x.last_usd) / num(x.global_usd) - 1 })),
+    series,
+    collectingSince: first != null && first > lv.takenAt - 23 * HOUR ? first : null,
     rift,
     check: rift
       ? riftCheck({
@@ -783,6 +957,8 @@ export async function exchangePage(
           netNow: lv.venues[0]?.costs.net ?? null,
         })
       : null,
+    confidence: lv.confidence,
+    solPriceUsd: lv.solPriceUsd,
   };
 }
 
@@ -998,8 +1174,15 @@ export async function trackRecord(db: Db, now = Date.now()) {
   );
   const last = await rows<Row>(
     db,
-    sql`select id, kind, ref_id, status, cluster, signature, confirmed_at, created_at from receipts order by created_at desc limit 20`,
+    sql`select r.id, r.kind, r.ref_id, r.status, r.cluster, r.signature, r.confirmed_at, r.created_at,
+          coalesce(rf.payload, b.payload) as payload, rf.fiat, rf.coin_id, rf.opened_at, rf.closed_at,
+          b.label, b.detected_at, b.ended_at
+        from receipts r
+        left join rifts rf on r.kind = 'rift' and rf.id::text = r.ref_id
+        left join bursts b on r.kind = 'burst' and b.id::text = r.ref_id
+        order by r.created_at desc limit 20`,
   );
+  const [all] = await rows<Row>(db, sql`select count(*) as n from receipts`);
   const [start] = await rows<Row>(db, sql`select min(bin_start) as s from launch_bins`);
   const opened = num(rf?.opened);
   return {
@@ -1025,15 +1208,34 @@ export async function trackRecord(db: Db, now = Date.now()) {
     },
     receipts: {
       total: num(rc?.n),
-      last: last.map((x) => ({
-        id: String(x.id),
-        kind: String(x.kind),
-        refId: String(x.ref_id),
-        status: String(x.status),
-        cluster: String(x.cluster),
-        signature: str(x.signature),
-        at: x.confirmed_at ? ms(x.confirmed_at) : ms(x.created_at),
-      })),
+      all: num(all?.n),
+      last: last.map((x) => {
+        const fiat = str(x.fiat);
+        const coin = str(x.coin_id);
+        return {
+          id: String(x.id),
+          kind: String(x.kind),
+          refId: String(x.ref_id),
+          status: String(x.status),
+          cluster: String(x.cluster),
+          signature: str(x.signature),
+          payload: json<unknown>(x.payload),
+          /** "Rift, Nigeria USDT" or "Burst, pepe cat". */
+          name:
+            x.kind === 'rift'
+              ? `Rift, ${fiat ? currency(fiat).country : 'unknown'} ${coin ? coinSymbol(coin) : ''}`.trim()
+              : `Burst, ${str(x.label) ?? 'unknown theme'}`,
+          href:
+            x.kind === 'rift'
+              ? fiat
+                ? `/street-rate/${fiat.toLowerCase()}${coin && coin !== 'tether' ? `?coin=${coin}` : ''}`
+                : null
+              : `/seismograph/${String(x.ref_id)}`,
+          openedAt: x.opened_at ? ms(x.opened_at) : x.detected_at ? ms(x.detected_at) : null,
+          closedAt: x.closed_at ? ms(x.closed_at) : x.ended_at ? ms(x.ended_at) : null,
+          at: x.confirmed_at ? ms(x.confirmed_at) : ms(x.created_at),
+        };
+      }),
     },
   };
 }

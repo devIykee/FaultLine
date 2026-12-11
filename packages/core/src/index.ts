@@ -1,5 +1,6 @@
 export * from './band.js';
 export * from './cluster.js';
+export * from './confidence.js';
 export * from './config/capital-controls.js';
 export * from './config/exchange-fees.js';
 export * from './config.js';
