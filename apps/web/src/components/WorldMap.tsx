@@ -73,7 +73,11 @@ export function WorldMap({
   labels?: number;
   title: string;
 }) {
-  const withMap = rows.filter((r) => currency(r.fiat).mapId);
+  // Only rows the generated map can draw: a currency added after `pnpm gen:map` has no anchor yet.
+  const withMap = rows.filter((r) => {
+    const id = currency(r.fiat).mapId;
+    return id !== null && A[id] !== undefined;
+  });
   const rifts = withMap.filter((r) => r.rift).sort((a, b) => b.rawPremium - a.rawPremium);
   const placed = placeLabels(rifts, labels);
   const href = (fiat: string) => `/street-rate/${fiat}?coin=${coin}`;

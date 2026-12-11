@@ -50,7 +50,8 @@ for (const f of world.features) {
   anchors[id] = { x: r1(cx), y: r1(cy) };
 }
 const missing = [...ids].filter((id) => !countries[id]);
-if (missing.length) throw new Error(`Countries not in world-atlas: ${missing.join(', ')}`);
+// Territories too small for the 110m atlas (Hong Kong, Singapore) stay off the map; the table still lists them.
+if (missing.length) console.warn(`Not in world-atlas 110m, left off the map: ${missing.join(', ')}`);
 const shift = (d: string) => d; // paths stay in projected units; the viewBox carries the top offset
 writeFileSync(
   new URL('../src/map/paths.json', import.meta.url),
