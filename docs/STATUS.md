@@ -4,17 +4,17 @@ Last updated: 11 Dec 2026 (Lagos time).
 
 ## Iyke's to-dos
 
-1. **Add the keys.** Copy `.env.example` to `.env.local` and fill in `COINGECKO_API_KEY`, `JUPITER_API_KEY`, `SOLANA_RPC_URL`, `NEXT_PUBLIC_SOLANA_RPC_URL` (the domain-restricted one) and `DATABASE_URL` (`faultline-dev`). Run `pnpm env:check`: it prints only which names are set. This build session had no keys, so everything live so far ran keyless against the public CoinGecko, GeckoTerminal and Jupiter endpoints.
-2. **Run the live smoke test** once the keys are in: `pnpm worker:smoke` (10 minutes). It is what B19 item 3 needs, and it also measures the G4 credit cost per message (API-NOTES question 4).
-3. **Create the receipt signer:** `pnpm attestor:new`. It writes `ATTESTOR_SECRET_KEY` into `.env.local` and prints only the public address. Devnet receipts get an airdrop automatically in the smoke test. Before mainnet, send the address about 0.05 SOL, copy the key into the worker's Railway variables and set `RECEIPTS_CLUSTER=mainnet-beta` there.
-4. **Push and deploy the worker early (aim: Fri 11 Dec).** Run `pnpm scan:secrets --history`, push the branch to the private GitHub repo, then follow "Deploy on Railway" in README.md. The track record only counts data from when the worker starts. This session is not allowed to push.
-5. **Fill in `packages/core/src/config/exchange-fees.ts` and `capital-controls.ts`** where you know better figures. Until then, Street Rate uses the default trading fee (0.35%) and $0.50 withdrawal from `streetRateConfig`, and no capital-controls label shows.
-6. **Try a real swap with a browser wallet** (about 0.01 SOL to USDC on the USDT route, or the original on a burst market). The site now sends a strict Content-Security-Policy. If Phantom or another wallet fails to connect or sign, set `CSP_REPORT_ONLY=1` in the web service's Railway variables and tell me which wallet.
-7. **Check the client address on Railway.** Rate limits trust the last `X-Forwarded-For` entry, which Railway's proxy adds. After deploying, call `/api/receipts/<any receipt id>/verify` 21 times in a minute, each with a different made-up `X-Forwarded-For` header. The 21st should answer 429.
-8. **To run `pnpm e2e` on your own machine,** run `pnpm --filter ./apps/web exec playwright install chromium` once. This container used its preinstalled Chromium through `PW_CHROMIUM`.
-9. **Set `PUBLIC_URL`** on the web service to its public origin, then paste `https://<site>/burst/<a burst id>` into https://www.blinks.xyz/inspector and note the result here.
+1. **Deploy this commit:** `git pull`, then `railway up --service web --detach` and `railway up --service worker --detach`. It carries the Street Rate data fixes, the receipt verification fix and the new look.
+2. **Add `ATTESTOR_ADDRESS=5gNQTnhzBiPJYMzCHfmeiTqLUXhpxtqDfJd9hYFkd5R3` to the web service** (public, not a secret). Without it, Verify checks the hash but not who signed.
+3. **Delete the old GitHub branches** (`claude/vibrant-hopper-shi01z`, `claude/vibrant-shannon-gy0m5y`, `docs/build-prompt-and-design`). This session's proxy refused the delete.
+4. **Run `pnpm worker:smoke` once on your machine** (needs `.env.local`). The live worker on Railway has run against the live APIs since 11 Dec, but the smoke script itself (B19 item 3) has not run.
+5. **Fill in `packages/core/src/config/exchange-fees.ts` and `capital-controls.ts`** where you know better figures. Until then, Street Rate uses the default trading fee (0.35%) and $0.50 withdrawal, and no capital-controls label shows.
+6. **Try a real swap with a browser wallet** (about 0.01 SOL on a burst original, or the USDT route). If the wallet fails to connect or sign, set `CSP_REPORT_ONLY=1` on the web service and tell me which wallet.
+7. **Check the client address on Railway:** call `/api/receipts/<id>/verify` 21 times in a minute with different made-up `X-Forwarded-For` headers. The 21st should answer 429.
+8. **Paste `https://web-production-d304b4d5.up.railway.app/burst/<a burst id>` into https://www.blinks.xyz/inspector** once a live burst exists, and note the result here.
+9. **Mainnet receipts (optional):** send the attestor address about 0.05 SOL, set `RECEIPTS_CLUSTER=mainnet-beta` on both services, redeploy.
 10. **Tue 15 Dec:** if the Next.js security release is out, ask for the upgrade, run the checks and redeploy.
-11. **Record the demo** with `docs/DEMO.md` and **submit before 15 Dec 23:59 UTC** (16 Dec 00:59 Lagos) using `docs/SUBMISSION.md`.
+11. **Record the demo** with `docs/DEMO.md` and **submit before 15 Dec 23:59 UTC** (16 Dec 00:59 Lagos) using `docs/SUBMISSION.md`. Make the repo public first.
 
 ## Changes from the brief
 
@@ -71,19 +71,31 @@ Last updated: 11 Dec 2026 (Lagos time).
 - The Alert tab and route step 2 are done (Phase 3).
 - `pnpm e2e` now also checks the Blink routes and share images: 10 passed.
 
+### Phase 5: deploy, live fixes and the redesign (11 Dec)
+- **Deployed on Railway** (project `faultline`: `web`, `worker`, `Postgres`), deployed with `railway up`; steps in README "Deploy on Railway". `/api/health` on the live site: `{"web":"ok","sample":false,"worker":{"ok":true,"socket":"subscribed",...,"receipts":{"pending":0,"cluster":"devnet","enabled":true}}}`.
+- **Fixed on the live run:**
+  - The worker crashed and home returned 500 with `ERR_INVALID_ARG_TYPE`: raw SQL templates got a `Date`, which drizzle's postgres-js driver passes through unserialised. `serializeDates` in `packages/db/src/client.ts`; the worker test now also runs on real Postgres via `TEST_DATABASE_URL` (3/3 pass on Postgres 16).
+  - A trailing newline in `ATTESTOR_SECRET_KEY` crashed the worker, and the error printed the key into the logs. The key now has whitespace and quotes trimmed, and the error never contains it. The key was rotated (new address `5gNQTnhz…d5R3`).
+  - Street Rate showed India at +$7,130 net on $1,000 and EUR rifts on a 0.02% premium. Exchanges with impossible spreads (CoinDCX at −800%) or books thinner than a quarter of the trade now drop out, and with three or more exchanges in a currency, any more than 1% from their median is ignored (`maxSpreadPct`, `maxVenueDeviation`, `minVenuesForOutliers` in `streetRateConfig`; two new tests).
+  - **Receipt verification answered `no_memo` for every live receipt.** The current Memo program logs `Memo (len 119)` and then the text on its own line, and the parser only knew the older one-line format. `memoFromLogs` now reads both (test uses the live log lines). Checked against devnet transaction `51Xm89iD…Viq`: the memo hash equals the stored payload hash.
+  - Country names were missing for 21 currencies.
+- **Redesign (on Iyke's request): a Medium-style reading layout,** still Satoshi. White canvas, underline section tabs, a one-line vitals row, a bold editorial headline. Home is one feed column with a sticky sidebar (latest burst, track record). Every feed item ends in a "Next step" box: the one action it invites, what to expect from it, one green button, and Watch. The journey bar is a slim five-part progress line that names the next step and links to it. Copycat rows on the burst page now link to their markets. Primary actions are green throughout.
+
 ## B19 definition of done
 
-- [x] 1. `pnpm check` exits 0 (11 Dec: biome, `tsc -b`, 65 Vitest tests, `next build`, `scan:bundle: clean`, `scan:secrets: clean`)
-- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec: 10 passed, 37.6 s)
-- [ ] 3. `pnpm worker:smoke` ran 10 minutes against the live APIs (needs keys: to-do 2)
+- [x] 1. `pnpm check` exits 0 (11 Dec, after the redesign: biome 147 files, `tsc -b`, 69 Vitest tests in 7 files, `next build`, `scan:bundle: clean`, `scan:secrets: clean`)
+- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec, after the redesign: 10 passed, 38.1 s)
+- [ ] 3. `pnpm worker:smoke` ran 10 minutes against the live APIs. Not run here (the keys live only in Railway); the deployed worker has run against the live APIs since 11 Dec (health above, 585 REST calls and 790 WebSocket messages on 11 Dec by 07:48 UTC) and devnet receipts confirm. To-do 4.
 - [x] 4. B0 open questions answered in `docs/API-NOTES.md`
-- [ ] 5. Pages exist and work on live data and in fixture mode
+- [ ] 5. Pages exist and work on live data and in fixture mode. Every page answers 200 on the live site; rift and receipt pages show live data. A live burst has not been published yet (the theme baseline needs hours), so the burst and token market pages are checked in fixture mode only.
 - [x] 6. Swap flow end to end in code (wallet signing untested without a browser wallet)
-- [ ] 7. Receipts for every published burst and rift, verifying against the stored payload
+- [x] 7. Receipts for every published burst and rift, verifying against the stored payload (rift receipts confirmed on devnet; with the memo fix, the live memo for rift `06f32fd0…` carries hash `d5d2091a…`, equal to the stored payload's hash. The deployed verify route answers `match` after to-do 1)
 - [x] 8. "Data by CoinGecko API" on every page with CoinGecko data (checked on every page by the first e2e test)
-- [x] 9. No secrets in the repo or the client bundle (`scan:secrets` and `scan:bundle` clean; `.env*` ignored except `.env.example`; history scan is to-do 4)
-- [ ] 10. README, DEMO, SUBMISSION written; Railway documented
-- [ ] 11. P1 items done or listed with the reason
+- [x] 9. No secrets in the repo or the client bundle (`scan:secrets` and `scan:secrets --history` clean over 40 commits, `scan:bundle` clean; `.env*` ignored except `.env.example`). This container has no `.env.local`, so the scans matched patterns, not the actual key values: run `pnpm scan:secrets --history` once on your machine before making the repo public
+- [x] 10. README, DEMO, SUBMISSION written; Railway documented and deployed (`README.md`, `docs/DEMO.md`, `docs/SUBMISSION.md`)
+- [x] 11. P1 items done: the Alert tab, route step 2, Blinks for bursts and share images (Phase 4). Not verified: the Blinks Inspector run, which needs a live burst (to-do 8)
 
 ## Known gaps
-- No live keys in this session (see to-do 1).
+- `pnpm worker:smoke` has not run (to-do 4); a real wallet swap is untested (to-do 6).
+- No live burst yet, so the burst journey is proven in fixture mode only.
+- Street Rate fees are defaults where `exchange-fees.ts` has no figure.
