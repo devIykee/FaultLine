@@ -24,6 +24,8 @@ export async function generateMetadata({
     ? {
         title: `${b.label} M${b.magnitude.toFixed(1)}`,
         description: `Launch burst: ${b.tokenCount} tokens from ${b.distinctCreators} creators.`,
+        openGraph: { images: [{ url: `/api/og/burst/${b.id}`, width: 1200, height: 630 }] },
+        twitter: { card: 'summary_large_image', images: [`/api/og/burst/${b.id}`] },
       }
     : {};
 }

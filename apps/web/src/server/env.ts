@@ -12,6 +12,8 @@ export const env = {
   mainnetRpc: process.env.SOLANA_RPC_URL || undefined,
   devnetRpc: process.env.DEVNET_RPC_URL || 'https://api.devnet.solana.com',
   attestorAddress: process.env.ATTESTOR_ADDRESS || undefined,
+  /** The site's public origin, for absolute links in share images and Blinks. */
+  publicUrl: (process.env.PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, ''),
 };
 
 export const receiptRpc = () => (env.receiptsCluster === 'devnet' ? env.devnetRpc : (env.mainnetRpc ?? ''));

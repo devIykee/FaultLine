@@ -212,3 +212,30 @@ test('screenshots at 1440 and 390', async ({ browser }) => {
     await ctx.close();
   }
 });
+
+test('Blink: actions.json, the burst Action and its share images answer with the CORS headers', async ({
+  request,
+}) => {
+  const id = urls.burst.split('/').pop()!;
+  const rules = await request.get('/actions.json');
+  expect(rules.headers()['access-control-allow-origin']).toBe('*');
+  expect((await rules.json()).rules[0]).toEqual({ pathPattern: '/burst/*', apiPath: '/api/actions/burst/*' });
+  const pre = await request.fetch(`/api/actions/burst/${id}`, { method: 'OPTIONS' });
+  expect(pre.headers()['access-control-allow-methods']).toBe('GET,POST,PUT,OPTIONS');
+  const get = await request.get(`/api/actions/burst/${id}`);
+  expect(get.headers()['x-blockchain-ids']).toMatch(/^solana:/);
+  const action = await get.json();
+  expect(action.type).toBe('action');
+  expect(action.links.actions).toHaveLength(4);
+  const bad = await request.post(`/api/actions/burst/${id}?amount=9`, { data: { account: 'x' } });
+  expect(bad.status()).toBe(400);
+  for (const img of [
+    `/api/og/burst/${id}`,
+    `/api/og/burst/${id}?square=1`,
+    `/api/og${urls.rift.replace('/street-rate', '/rift')}`,
+  ]) {
+    const r = await request.get(img);
+    expect(r.status(), img).toBe(200);
+    expect(r.headers()['content-type']).toBe('image/png');
+  }
+});

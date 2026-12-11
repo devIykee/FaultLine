@@ -27,9 +27,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const coin = coinParam((await searchParams).coin);
   const p = await riftPage(await getDb(), fiat, coin).catch(() => null);
   if (!p) return {};
+  const og = `/api/og/rift/${p.fiat.toLowerCase()}${coin === 'tether' ? '' : `?coin=${coin}`}`;
   return {
     title: `${currency(p.fiat).country} ${formatPct(p.rawPremium, { sign: true, digits: 1 })}`,
     description: `What ${coinSymbol(coin)} costs in ${currency(p.fiat).plural} against the global price.`,
+    openGraph: { images: [{ url: og, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', images: [og] },
   };
 }
 

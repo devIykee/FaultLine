@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: { default: 'Faultline', template: '%s – Faultline' },
   description:
     'Launch bursts on Solana and local price rifts for stablecoins, each recorded on Solana before the outcome.',
-  metadataBase: new URL(process.env.PUBLIC_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(process.env.PUBLIC_URL || 'http://localhost:3000'),
 };
 export const dynamic = 'force-dynamic';
 export const viewport: Viewport = { themeColor: '#F4F4F2', width: 'device-width', initialScale: 1 };

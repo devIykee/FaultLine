@@ -17,6 +17,10 @@ const config: NextConfig = {
     cfg.resolve.extensionAlias = { '.js': ['.ts', '.tsx', '.js'], '.mjs': ['.mts', '.mjs'] };
     return cfg;
   },
+  // Burst links for Blinks: actions.json maps /burst/* to the Action, and people land on the burst page.
+  async redirects() {
+    return [{ source: '/burst/:id', destination: '/seismograph/:id', permanent: false }];
+  },
   async headers() {
     return [
       {

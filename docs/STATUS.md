@@ -12,8 +12,9 @@ Last updated: 11 Dec 2026 (Lagos time).
 6. **Try a real swap with a browser wallet** (about 0.01 SOL to USDC on the USDT route, or the original on a burst market). The site now sends a strict Content-Security-Policy. If Phantom or another wallet fails to connect or sign, set `CSP_REPORT_ONLY=1` in the web service's Railway variables and tell me which wallet.
 7. **Check the client address on Railway.** Rate limits trust the last `X-Forwarded-For` entry, which Railway's proxy adds. After deploying, open `/api/health` twice with a made-up `X-Forwarded-For` header and confirm the limits still apply (or ask me to check the deployed logs).
 8. **To run `pnpm e2e` on your own machine,** run `pnpm --filter ./apps/web exec playwright install chromium` once. This container used its preinstalled Chromium through `PW_CHROMIUM`.
-9. **Tue 15 Dec:** if the Next.js security release is out, ask for the upgrade, run the checks and redeploy.
-10. **Record the demo** with `docs/DEMO.md` and **submit before 15 Dec 23:59 UTC** (16 Dec 00:59 Lagos) using `docs/SUBMISSION.md`.
+9. **Set `PUBLIC_URL`** on the web service to its public origin, then paste `https://<site>/burst/<a burst id>` into https://www.blinks.xyz/inspector and note the result here.
+10. **Tue 15 Dec:** if the Next.js security release is out, ask for the upgrade, run the checks and redeploy.
+11. **Record the demo** with `docs/DEMO.md` and **submit before 15 Dec 23:59 UTC** (16 Dec 00:59 Lagos) using `docs/SUBMISSION.md`.
 
 ## Changes from the brief
 
@@ -57,12 +58,23 @@ Last updated: 11 Dec 2026 (Lagos time).
   - missing Home and End keys on the tabs.
   Not changed: the ▾/▴ sort indicators in the rate table are glyphs next to a header, not arrows in copy.
 - Visual check: `design/screens/` holds the earlier mockups. Direction C replaced their style on Iyke's request, so the comparison is about layout: same sections in the same order on every page. At 390 px, two clipped elements were found and fixed: the header figures (now two columns) and the scoring table (now one block per check).
-- Still to do: OG images and Blinks (P1).
+
+### Phase 4: P1 items
+- Blinks for bursts:
+  - `/actions.json` maps `/burst/*` and `/seismograph/*` to `/api/actions/burst/*`, and `/burst/{id}` redirects to the burst page.
+  - The Action's GET returns the 0.1, 0.5 and 1 SOL buttons and a custom amount (up to 5 SOL), and is disabled when the safety rules block the original.
+  - POST calls Jupiter `/build` with the account as taker and compiles a version-0 transaction.
+  - Every Action route sends the spec's CORS headers plus `X-Action-Version` and `X-Blockchain-Ids`.
+  - A live `/build` for 0.01 SOL to USDC compiled to a 1,092-byte version-0 transaction with the taker as fee payer and 4 lookup tables. The sample tokens aren't real mints, so in fixture mode POST answers "Jupiter found no route right now."
+  - The Blinks Inspector needs a public URL: listed for Iyke (to-do 9).
+- Share images: `/api/og/burst/{id}` and `/api/og/rift/{fiat}` (1200 x 630, `?square=1` for the 600 x 600 Blink icon). The burst and rift pages use them for link previews. They use the default font, because `next/og` can't read Satoshi's woff2 files. `PUBLIC_URL` sets the absolute origin.
+- The Alert tab and route step 2 are done (Phase 3).
+- `pnpm e2e` now also checks the Blink routes and share images: 10 passed.
 
 ## B19 definition of done
 
 - [x] 1. `pnpm check` exits 0 (11 Dec: biome, `tsc -b`, 65 Vitest tests, `next build`, `scan:bundle: clean`, `scan:secrets: clean`)
-- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec: 9 passed, 37.7 s)
+- [x] 2. `pnpm e2e` exits 0 with screenshots in `docs/screens/` (11 Dec: 10 passed, 37.6 s)
 - [ ] 3. `pnpm worker:smoke` ran 10 minutes against the live APIs (needs keys: to-do 2)
 - [x] 4. B0 open questions answered in `docs/API-NOTES.md`
 - [ ] 5. Pages exist and work on live data and in fixture mode
